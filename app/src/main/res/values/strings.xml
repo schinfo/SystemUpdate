@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">System-Update</string>
+    <string name="title">System-Update</string>
+    <string name="subtitle">Status deines Android-Geräts</string>
+    <string name="btn_check">Nach System-Updates suchen</string>
+    <string name="btn_play_system">Google Play-Systemupdate</string>
+    <string name="btn_apps">App-Updates im Play Store</string>
+    <string name="btn_share">Geräteinfos teilen</string>
+    <string name="section_device">Geräteinformationen</string>
+    <string name="note">Hinweis: Updates kommen immer vom Hersteller deines Geräts. Diese App zeigt den Stand an und öffnet direkt die passende Update-Seite in den Einstellungen.</string>
+</resources>
