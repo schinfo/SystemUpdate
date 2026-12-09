@@ -15,6 +15,7 @@
         <package android:name="com.sec.android.app.samsungapps" />
         <package android:name="org.fdroid.fdroid" />
         <package android:name="org.fdroid.basic" />
+        <package android:name="com.looker.droidify" />
         <intent>
             <action android:name="android.settings.SYSTEM_UPDATE_SETTINGS" />
         </intent>

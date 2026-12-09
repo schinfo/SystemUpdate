@@ -167,9 +167,10 @@ public class MainActivity extends Activity {
             box.addView(makeComponentSection("Galaxy Store", GALAXY_STORE_PKG, 0xFFE8407A,
                     v -> openGalaxyStoreUpdates()));
         }
-        String fdroid = getFDroidPackage();
-        if (fdroid != null) {
-            box.addView(makeComponentSection("F-Droid", fdroid, 0xFF1976D2,
+        // Alle installierten F-Droid-Apps (F-Droid, Droid-ify …) bekommen einen eigenen Bereich
+        for (String fdroid : FDROID_PKGS) {
+            if (!isInstalled(fdroid)) continue;
+            box.addView(makeComponentSection(getAppLabel(fdroid), fdroid, 0xFF1976D2,
                     v -> openFDroidUpdates(fdroid)));
         }
 
@@ -199,20 +200,42 @@ public class MainActivity extends Activity {
     // F-Droid
     // ------------------------------------------------------------------
 
-    private static final String[] FDROID_PKGS = {"org.fdroid.fdroid", "org.fdroid.basic"};
+    private static final String DROIDIFY_PKG = "com.looker.droidify";
+    private static final String[] FDROID_PKGS = {
+            DROIDIFY_PKG, "org.fdroid.fdroid", "org.fdroid.basic"};
 
-    private String getFDroidPackage() {
-        for (String p : FDROID_PKGS) if (isInstalled(p)) return p;
-        return null;
+    private String getAppLabel(String pkg) {
+        try {
+            PackageManager pm = getPackageManager();
+            return pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString();
+        } catch (PackageManager.NameNotFoundException e) {
+            return pkg;
+        }
     }
 
-    /** Öffnet in F-Droid direkt den Reiter „Updates“. */
+    /** Öffnet in F-Droid bzw. Droid-ify direkt die Update-Ansicht. */
     private void openFDroidUpdates(String pkg) {
-        Intent updates = new Intent(Intent.ACTION_MAIN)
-                .setComponent(new ComponentName(pkg, "org.fdroid.fdroid.views.main.MainActivity"))
-                .putExtra("org.fdroid.fdroid.views.main.MainActivity.VIEW_UPDATES", true)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-        if (tryStart(updates)) return;
+        int flags = Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK;
+
+        if (DROIDIFY_PKG.equals(pkg)) {
+            // Droid-ify: dieselbe Aktion, die seine Update-Benachrichtigung benutzt
+            String action = DROIDIFY_PKG + ".intent.action.UPDATES";
+            Intent direct = new Intent(action)
+                    .setClassName(pkg, DROIDIFY_PKG + ".MainActivity").addFlags(flags);
+            if (tryStart(direct)) return;
+            Intent launch = getPackageManager().getLaunchIntentForPackage(pkg);
+            if (launch != null) {
+                launch.setAction(action);
+                launch.addFlags(flags);
+                if (tryStart(launch)) return;
+            }
+        } else {
+            Intent updates = new Intent(Intent.ACTION_MAIN)
+                    .setComponent(new ComponentName(pkg, "org.fdroid.fdroid.views.main.MainActivity"))
+                    .putExtra("org.fdroid.fdroid.views.main.MainActivity.VIEW_UPDATES", true)
+                    .addFlags(flags);
+            if (tryStart(updates)) return;
+        }
 
         Intent launch = getPackageManager().getLaunchIntentForPackage(pkg);
         if (launch != null && tryStart(launch)) {
