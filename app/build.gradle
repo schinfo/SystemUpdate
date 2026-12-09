@@ -14,9 +14,23 @@ android {
         versionName '1.1'
     }
 
+    // Fester Schlüssel, damit neue Versionen über die alte installiert werden können
+    signingConfigs {
+        fixed {
+            storeFile file('release.keystore')
+            storePassword 'systemupdate'
+            keyAlias 'systemupdate'
+            keyPassword 'systemupdate'
+        }
+    }
+
     buildTypes {
+        debug {
+            signingConfig signingConfigs.fixed
+        }
         release {
             minifyEnabled false
+            signingConfig signingConfigs.fixed
         }
     }
 
