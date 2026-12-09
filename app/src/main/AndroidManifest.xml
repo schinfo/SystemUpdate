@@ -8,6 +8,10 @@
         <package android:name="com.android.vending" />
         <package android:name="com.android.updater" />
         <package android:name="com.google.android.gms" />
+        <package android:name="com.google.android.webview" />
+        <package android:name="com.android.webview" />
+        <package android:name="com.android.chrome" />
+        <package android:name="com.google.android.trichromelibrary" />
         <intent>
             <action android:name="android.settings.SYSTEM_UPDATE_SETTINGS" />
         </intent>

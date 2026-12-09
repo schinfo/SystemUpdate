@@ -12,6 +12,7 @@ import android.content.pm.PackageManager;
 import android.graphics.Insets;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.SystemClock;
@@ -80,6 +81,9 @@ public class MainActivity extends Activity {
                 + " (API " + Build.VERSION.SDK_INT + ")"});
         rows.add(new String[]{"Android-Sicherheitsupdate", patchText});
         rows.add(new String[]{"Google Play-Systemupdate", getPlaySystemUpdateVersion()});
+        String webViewPkg = getWebViewPackage();
+        rows.add(new String[]{"Google Play-Dienste", getAppVersion(GMS_PKG)});
+        rows.add(new String[]{"Android System WebView", getAppVersion(webViewPkg)});
         rows.add(new String[]{"Build-Nummer", Build.DISPLAY});
         rows.add(new String[]{"Build-Datum", formatDate(new Date(Build.TIME))});
         rows.add(new String[]{"Kernel", nonEmpty(System.getProperty("os.version"))});
@@ -88,6 +92,8 @@ public class MainActivity extends Activity {
         rows.add(new String[]{"Prozessor-Architektur", Build.SUPPORTED_ABIS.length > 0
                 ? Build.SUPPORTED_ABIS[0] : "Unbekannt"});
         rows.add(new String[]{"Laufzeit seit Neustart", formatUptime(SystemClock.elapsedRealtime())});
+
+        renderComponents(webViewPkg);
 
         LinearLayout list = findViewById(R.id.info_list);
         list.removeAllViews();
@@ -143,6 +149,132 @@ public class MainActivity extends Activity {
         t.setTextColor(fg);
         s.setTextColor(fg);
         v.setTextColor(fg);
+    }
+
+    // ------------------------------------------------------------------
+    // Google Play-Dienste und WebView
+    // ------------------------------------------------------------------
+
+    private static final String GMS_PKG = "com.google.android.gms";
+
+    private void renderComponents(String webViewPkg) {
+        LinearLayout box = findViewById(R.id.components);
+        box.removeAllViews();
+        box.addView(makeComponentSection("Google Play-Dienste", GMS_PKG, 0xFF00ACC1));
+        box.addView(makeComponentSection("Android System WebView", webViewPkg, 0xFF5C6BC0));
+    }
+
+    /** Ein Bereich mit Titel, Version und den Knöpfen „Nach Updates suchen“ und „Details“. */
+    private View makeComponentSection(String title, String pkg, int color) {
+        LinearLayout section = new LinearLayout(this);
+        section.setOrientation(LinearLayout.VERTICAL);
+
+        TextView head = new TextView(this);
+        head.setText(title);
+        head.setTextColor(getColor(R.color.text));
+        head.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+        head.setTypeface(Typeface.DEFAULT_BOLD);
+        head.setPadding(dp(2), dp(28), 0, dp(10));
+        section.addView(head);
+
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackgroundResource(R.drawable.card_bg);
+        card.setPadding(dp(18), dp(14), dp(18), dp(8));
+
+        TextView ver = new TextView(this);
+        ver.setText("Version: " + getAppVersion(pkg));
+        ver.setTextColor(getColor(R.color.text_muted));
+        ver.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        ver.setTextIsSelectable(true);
+        ver.setPadding(0, 0, 0, dp(6));
+        card.addView(ver);
+
+        card.addView(makeActionRow("↻", "Nach Updates suchen", color, v -> openStorePage(pkg)));
+        View div = new View(this);
+        div.setBackgroundColor(getColor(R.color.divider));
+        card.addView(div, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, Math.max(1, dp(1) / 2)));
+        card.addView(makeActionRow("ⓘ", "Details", color, v -> openAppDetails(pkg)));
+
+        section.addView(card);
+        return section;
+    }
+
+    private View makeActionRow(String symbol, String label, int color, View.OnClickListener click) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        row.setPadding(0, dp(10), 0, dp(10));
+        row.setClickable(true);
+        row.setFocusable(true);
+        TypedValue tv = new TypedValue();
+        getTheme().resolveAttribute(android.R.attr.selectableItemBackground, tv, true);
+        row.setForeground(getDrawable(tv.resourceId));
+        row.setOnClickListener(click);
+
+        TextView icon = new TextView(this);
+        icon.setText(symbol);
+        icon.setTextColor(0xFFFFFFFF);
+        icon.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
+        icon.setGravity(android.view.Gravity.CENTER);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(color);
+        bg.setCornerRadius(dp(14));
+        icon.setBackground(bg);
+        row.addView(icon, new LinearLayout.LayoutParams(dp(48), dp(48)));
+
+        TextView text = new TextView(this);
+        text.setText(label);
+        text.setTextColor(getColor(R.color.text));
+        text.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        text.setPadding(dp(16), 0, 0, 0);
+        row.addView(text, new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView chevron = new TextView(this);
+        chevron.setText("›");
+        chevron.setTextColor(getColor(R.color.text_muted));
+        chevron.setTextSize(TypedValue.COMPLEX_UNIT_SP, 26);
+        row.addView(chevron);
+        return row;
+    }
+
+    /** Paketname der WebView, die das System gerade benutzt (meist com.google.android.webview). */
+    private String getWebViewPackage() {
+        try {
+            PackageInfo p = android.webkit.WebView.getCurrentWebViewPackage();
+            if (p != null && p.packageName != null) return p.packageName;
+        } catch (Throwable ignored) {
+        }
+        return "com.google.android.webview";
+    }
+
+    private String getAppVersion(String pkg) {
+        try {
+            PackageInfo info = getPackageManager().getPackageInfo(pkg, 0);
+            String vn = info.versionName;
+            return (vn == null || vn.isEmpty()) ? "Unbekannt" : vn;
+        } catch (PackageManager.NameNotFoundException e) {
+            return "Nicht installiert";
+        }
+    }
+
+    /** Öffnet die Seite der App im Play Store. Gibt es ein Update, steht dort „Aktualisieren“. */
+    private void openStorePage(String pkg) {
+        Intent market = new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + pkg))
+                .setPackage("com.android.vending");
+        if (tryStart(market)) return;
+        if (tryStart(new Intent(Intent.ACTION_VIEW,
+                Uri.parse("https://play.google.com/store/apps/details?id=" + pkg)))) return;
+        toast("Google Play Store konnte nicht geöffnet werden.");
+    }
+
+    /** Öffnet die App-Infos in den Einstellungen (Version, Speicher, Deinstallieren von Updates …). */
+    private void openAppDetails(String pkg) {
+        Intent i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.parse("package:" + pkg));
+        if (!tryStart(i)) toast("App-Infos konnten nicht geöffnet werden.");
     }
 
     private View makeRow(String label, String value, boolean withDivider) {

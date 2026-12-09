@@ -99,6 +99,13 @@
             android:textColor="@color/accent"
             android:textSize="15sp" />
 
+        <!-- Bereiche für Google Play-Dienste und WebView (werden im Code gefüllt) -->
+        <LinearLayout
+            android:id="@+id/components"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
