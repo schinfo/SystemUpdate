@@ -162,10 +162,44 @@ public class MainActivity extends Activity {
         box.removeAllViews();
         box.addView(makeComponentSection("Google Play-Dienste", GMS_PKG, 0xFF00ACC1));
         box.addView(makeComponentSection("Android System WebView", webViewPkg, 0xFF5C6BC0));
+        // Galaxy Store nur zeigen, wenn er installiert ist (Samsung-Geräte)
+        if (isInstalled(GALAXY_STORE_PKG)) {
+            box.addView(makeComponentSection("Galaxy Store", GALAXY_STORE_PKG, 0xFFE8407A,
+                    v -> openGalaxyStoreUpdates()));
+        }
+    }
+
+    private static final String GALAXY_STORE_PKG = "com.sec.android.app.samsungapps";
+
+    /** Öffnet im Galaxy Store die Liste der verfügbaren App-Updates. */
+    private void openGalaxyStoreUpdates() {
+        Intent updates = new Intent(Intent.ACTION_VIEW, Uri.parse("samsungapps://UpdateList/"))
+                .setPackage(GALAXY_STORE_PKG);
+        if (tryStart(updates)) return;
+        Intent launch = getPackageManager().getLaunchIntentForPackage(GALAXY_STORE_PKG);
+        if (launch != null && tryStart(launch)) {
+            toast("Tippe auf „Menü“ → „Updates“.");
+            return;
+        }
+        toast("Galaxy Store konnte nicht geöffnet werden.");
+    }
+
+    private boolean isInstalled(String pkg) {
+        try {
+            getPackageManager().getPackageInfo(pkg, 0);
+            return true;
+        } catch (PackageManager.NameNotFoundException e) {
+            return false;
+        }
+    }
+
+    private View makeComponentSection(String title, String pkg, int color) {
+        return makeComponentSection(title, pkg, color, v -> openStorePage(pkg));
     }
 
     /** Ein Bereich mit Titel, Version und den Knöpfen „Nach Updates suchen“ und „Details“. */
-    private View makeComponentSection(String title, String pkg, int color) {
+    private View makeComponentSection(String title, String pkg, int color,
+                                      View.OnClickListener onCheck) {
         LinearLayout section = new LinearLayout(this);
         section.setOrientation(LinearLayout.VERTICAL);
 
@@ -190,7 +224,7 @@ public class MainActivity extends Activity {
         ver.setPadding(0, 0, 0, dp(6));
         card.addView(ver);
 
-        card.addView(makeActionRow("↻", "Nach Updates suchen", color, v -> openStorePage(pkg)));
+        card.addView(makeActionRow("↻", "Nach Updates suchen", color, onCheck));
         View div = new View(this);
         div.setBackgroundColor(getColor(R.color.divider));
         card.addView(div, new LinearLayout.LayoutParams(

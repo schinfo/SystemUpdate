@@ -12,6 +12,7 @@
         <package android:name="com.android.webview" />
         <package android:name="com.android.chrome" />
         <package android:name="com.google.android.trichromelibrary" />
+        <package android:name="com.sec.android.app.samsungapps" />
         <intent>
             <action android:name="android.settings.SYSTEM_UPDATE_SETTINGS" />
         </intent>
