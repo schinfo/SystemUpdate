@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Internet für die Abfrage bei Galaxy Store / F-Droid, Paketliste für die installierten Apps -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+
     <!-- Nötig ab Android 11, damit die App diese Pakete sehen darf -->
     <queries>
         <package android:name="com.google.android.modulemetadata" />

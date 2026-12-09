@@ -28,7 +28,9 @@ import java.text.DateFormat;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Locale;
 import java.util.concurrent.TimeUnit;
 
@@ -93,12 +95,91 @@ public class MainActivity extends Activity {
                 ? Build.SUPPORTED_ABIS[0] : "Unbekannt"});
         rows.add(new String[]{"Laufzeit seit Neustart", formatUptime(SystemClock.elapsedRealtime())});
 
+        statusViews.clear();
         renderComponents(webViewPkg);
+        applyStoreStatus();
+        startStoreCheck(false);
 
         LinearLayout list = findViewById(R.id.info_list);
         list.removeAllViews();
         for (int i = 0; i < rows.size(); i++) {
             list.addView(makeRow(rows.get(i)[0], rows.get(i)[1], i < rows.size() - 1));
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Ampel für App-Updates in Galaxy Store und Droid-ify / F-Droid
+    // ------------------------------------------------------------------
+
+    private static final Map<String, UpdateChecker.Result> storeResults = new HashMap<>();
+    private static long lastStoreCheck = 0;
+    private static boolean storeChecking = false;
+    private final Map<String, TextView> statusViews = new HashMap<>();
+
+    /** Startet die Abfrage im Hintergrund (höchstens alle 15 Minuten, außer erzwungen). */
+    private void startStoreCheck(boolean force) {
+        if (storeChecking || statusViews.isEmpty()) return;
+        if (!force && System.currentTimeMillis() - lastStoreCheck < 15 * 60 * 1000L
+                && !storeResults.isEmpty()) return;
+        storeChecking = true;
+        applyStoreStatus();
+        final Context app = getApplicationContext();
+        new Thread(() -> {
+            Map<String, UpdateChecker.Result> r;
+            try {
+                r = UpdateChecker.check(app, FDROID_PKGS);
+            } catch (Exception e) {
+                r = new HashMap<>();
+            }
+            final Map<String, UpdateChecker.Result> res = r;
+            runOnUiThread(() -> {
+                storeResults.clear();
+                storeResults.putAll(res);
+                lastStoreCheck = System.currentTimeMillis();
+                storeChecking = false;
+                applyStoreStatus();
+            });
+        }).start();
+    }
+
+    private void applyStoreStatus() {
+        boolean night = (getResources().getConfiguration().uiMode
+                & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+        int fg = night ? 0xFF111315 : 0xFFFFFFFF;
+
+        for (Map.Entry<String, TextView> e : statusViews.entrySet()) {
+            TextView tv = e.getValue();
+            UpdateChecker.Result r = storeResults.get(e.getKey());
+            int color;
+            String text;
+            if (storeChecking && r == null) {
+                color = getColor(R.color.text_muted);
+                text = "Suche nach App-Updates …";
+            } else if (r == null) {
+                color = getColor(R.color.text_muted);
+                text = "Noch nicht geprüft – tippen zum Prüfen";
+            } else if (!r.ok) {
+                color = getColor(R.color.text_muted);
+                text = "Prüfung nicht möglich – keine Internetverbindung? Tippen zum Wiederholen";
+            } else {
+                int n = r.apps.size();
+                if (n == 0) {
+                    color = getColor(R.color.ok);
+                    text = "Alle Apps sind aktuell";
+                } else {
+                    color = getColor(n <= 2 ? R.color.warn : R.color.bad);
+                    text = (n == 1 ? "1 Update verfügbar" : n + " Updates verfügbar")
+                            + "\n" + String.join(", ", r.apps);
+                }
+                if (storeChecking) text += "\n(wird gerade neu geprüft …)";
+            }
+            GradientDrawable bg = new GradientDrawable();
+            bg.setColor(color);
+            bg.setCornerRadius(dp(14));
+            tv.setBackground(bg);
+            tv.setTextColor(fg);
+            tv.setText(text);
         }
     }
 
@@ -215,6 +296,7 @@ public class MainActivity extends Activity {
 
     /** Öffnet in F-Droid bzw. Droid-ify direkt die Update-Ansicht. */
     private void openFDroidUpdates(String pkg) {
+        lastStoreCheck = 0; // nach der Rückkehr neu prüfen
         int flags = Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK;
 
         if (DROIDIFY_PKG.equals(pkg)) {
@@ -282,6 +364,7 @@ public class MainActivity extends Activity {
 
     /** Öffnet im Galaxy Store die Liste der verfügbaren App-Updates. */
     private void openGalaxyStoreUpdates() {
+        lastStoreCheck = 0; // nach der Rückkehr neu prüfen
         List<Intent> methods = galaxyStoreMethods();
         int chosen = getPreferences(MODE_PRIVATE).getInt(PREF_GS_METHOD, -1);
 
@@ -425,6 +508,20 @@ public class MainActivity extends Activity {
         ver.setTextIsSelectable(true);
         ver.setPadding(0, 0, 0, dp(6));
         card.addView(ver);
+
+        // Ampel für App-Stores, die sich abfragen lassen
+        if (GALAXY_STORE_PKG.equals(pkg) || java.util.Arrays.asList(FDROID_PKGS).contains(pkg)) {
+            TextView status = new TextView(this);
+            status.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+            status.setTypeface(Typeface.DEFAULT_BOLD);
+            status.setPadding(dp(16), dp(12), dp(16), dp(12));
+            status.setOnClickListener(v -> startStoreCheck(true));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            lp.setMargins(0, dp(4), 0, dp(8));
+            card.addView(status, lp);
+            statusViews.put(pkg, status);
+        }
 
         card.addView(makeActionRow("↻", "Nach Updates suchen", color, onCheck));
         View div = new View(this);

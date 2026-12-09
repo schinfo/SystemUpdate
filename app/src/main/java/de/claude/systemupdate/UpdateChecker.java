@@ -1,0 +1,237 @@
+package de.claude.systemupdate;
+
+import android.content.Context;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.os.Build;
+import android.telephony.TelephonyManager;
+
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.net.URLEncoder;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * Fragt bei Galaxy Store und den F-Droid-Paketquellen nach, ob für installierte Apps
+ * neuere Versionen vorliegen. Läuft im Hintergrund (nicht auf dem UI-Thread aufrufen).
+ */
+final class UpdateChecker {
+
+    static final String GALAXY = "com.sec.android.app.samsungapps";
+
+    /** Ergebnis für einen Store. */
+    static final class Result {
+        boolean ok;                                   // Prüfung hat funktioniert
+        final List<String> apps = Collections.synchronizedList(new ArrayList<>());
+    }
+
+    private UpdateChecker() {
+    }
+
+    /** Liefert je Store-Paketname (Galaxy Store, Droid-ify, F-Droid …) das Ergebnis. */
+    static Map<String, Result> check(Context ctx, String[] fdroidStores) {
+        PackageManager pm = ctx.getPackageManager();
+        List<PackageInfo> installed = pm.getInstalledPackages(0);
+
+        boolean hasGalaxy = isInstalled(pm, GALAXY);
+        List<PackageInfo> galaxyApps = new ArrayList<>();
+        Map<String, List<PackageInfo>> fdroidApps = new HashMap<>();
+        for (String s : fdroidStores) {
+            if (isInstalled(pm, s)) fdroidApps.put(s, new ArrayList<>());
+        }
+
+        for (PackageInfo p : installed) {
+            String inst = installer(pm, p.packageName);
+            boolean system = p.applicationInfo != null
+                    && (p.applicationInfo.flags & ApplicationInfo.FLAG_SYSTEM) != 0;
+            if (hasGalaxy && (GALAXY.equals(inst) || (system
+                    && (p.packageName.startsWith("com.samsung.")
+                    || p.packageName.startsWith("com.sec."))))) {
+                galaxyApps.add(p);
+            }
+            if (inst != null && fdroidApps.containsKey(inst)) {
+                fdroidApps.get(inst).add(p);
+            }
+        }
+
+        Map<String, Result> out = new HashMap<>();
+        ExecutorService pool = Executors.newFixedThreadPool(8);
+
+        if (hasGalaxy) {
+            Result r = new Result();
+            out.put(GALAXY, r);
+            AtomicInteger good = new AtomicInteger();
+            String mccMnc = simOperator(ctx);
+            String mcc = mccMnc.length() >= 3 ? mccMnc.substring(0, 3) : "";
+            String mnc = mccMnc.length() > 3 ? mccMnc.substring(3) : "";
+            for (PackageInfo p : galaxyApps) {
+                pool.execute(() -> {
+                    try {
+                        String url = "https://vas.samsungapps.com/stub/stubUpdateCheck.as"
+                                + "?appId=" + enc(p.packageName)
+                                + "&versionCode=" + versionCode(p)
+                                + "&deviceId=" + enc(Build.MODEL)
+                                + "&mcc=" + mcc + "&mnc=" + mnc + "&csc="
+                                + "&sdkVer=" + Build.VERSION.SDK_INT
+                                + "&pd=0";
+                        String body = get(url);
+                        if (body == null) return;
+                        good.incrementAndGet();
+                        // resultCode 2 = neuere Version verfügbar
+                        if ("2".equals(tag(body, "resultCode"))) {
+                            r.apps.add(label(pm, p));
+                        }
+                    } catch (Exception ignored) {
+                    }
+                });
+            }
+            awaitAndMark(pool, r, good, galaxyApps.size());
+            pool = Executors.newFixedThreadPool(8);
+        }
+
+        for (Map.Entry<String, List<PackageInfo>> e : fdroidApps.entrySet()) {
+            Result r = new Result();
+            out.put(e.getKey(), r);
+            AtomicInteger good = new AtomicInteger();
+            for (PackageInfo p : e.getValue()) {
+                pool.execute(() -> {
+                    try {
+                        long remote = -1;
+                        String[] repos = {
+                                "https://f-droid.org/api/v1/packages/",
+                                "https://apt.izzysoft.de/fdroid/api/v1/packages/"};
+                        boolean answered = false;
+                        for (String repo : repos) {
+                            String body;
+                            try {
+                                body = get(repo + enc(p.packageName));
+                            } catch (IOException io) {
+                                continue;
+                            }
+                            answered = true;
+                            if (body == null) continue;   // App gibt es in dieser Quelle nicht
+                            JSONObject j = new JSONObject(body);
+                            remote = Math.max(remote, j.optLong("suggestedVersionCode", -1));
+                        }
+                        if (answered) good.incrementAndGet();
+                        if (remote > versionCode(p)) r.apps.add(label(pm, p));
+                    } catch (Exception ignored) {
+                    }
+                });
+            }
+            awaitAndMark(pool, r, good, e.getValue().size());
+            pool = Executors.newFixedThreadPool(8);
+        }
+        pool.shutdownNow();
+        return out;
+    }
+
+    private static void awaitAndMark(ExecutorService pool, Result r, AtomicInteger good, int total) {
+        pool.shutdown();
+        try {
+            pool.awaitTermination(90, TimeUnit.SECONDS);
+        } catch (InterruptedException ignored) {
+        }
+        r.ok = total == 0 || good.get() > 0;
+        synchronized (r.apps) {
+            Collections.sort(r.apps, String.CASE_INSENSITIVE_ORDER);
+        }
+    }
+
+    // ------------------------------------------------------------------
+
+    /** HTTP-GET. Gibt null bei 404 zurück, wirft IOException bei Netzwerkfehlern. */
+    private static String get(String url) throws IOException {
+        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+        c.setConnectTimeout(8000);
+        c.setReadTimeout(8000);
+        c.setRequestProperty("User-Agent", "SystemUpdate-App");
+        try {
+            int code = c.getResponseCode();
+            if (code == 404) return null;
+            if (code != 200) throw new IOException("HTTP " + code);
+            try (InputStream in = c.getInputStream()) {
+                ByteArrayOutputStream bos = new ByteArrayOutputStream();
+                byte[] buf = new byte[8192];
+                int n;
+                while ((n = in.read(buf)) > 0) bos.write(buf, 0, n);
+                return bos.toString("UTF-8");
+            }
+        } finally {
+            c.disconnect();
+        }
+    }
+
+    private static String tag(String xml, String name) {
+        Matcher m = Pattern.compile("<" + name + ">\\s*([^<]*?)\\s*</" + name + ">").matcher(xml);
+        return m.find() ? m.group(1) : null;
+    }
+
+    private static String enc(String s) {
+        try {
+            return URLEncoder.encode(s, "UTF-8");
+        } catch (Exception e) {
+            return s;
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    private static long versionCode(PackageInfo p) {
+        return Build.VERSION.SDK_INT >= 28 ? p.getLongVersionCode() : p.versionCode;
+    }
+
+    private static String label(PackageManager pm, PackageInfo p) {
+        try {
+            return pm.getApplicationLabel(p.applicationInfo).toString();
+        } catch (Exception e) {
+            return p.packageName;
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    private static String installer(PackageManager pm, String pkg) {
+        try {
+            if (Build.VERSION.SDK_INT >= 30) {
+                return pm.getInstallSourceInfo(pkg).getInstallingPackageName();
+            }
+            return pm.getInstallerPackageName(pkg);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private static boolean isInstalled(PackageManager pm, String pkg) {
+        try {
+            pm.getPackageInfo(pkg, 0);
+            return true;
+        } catch (PackageManager.NameNotFoundException e) {
+            return false;
+        }
+    }
+
+    private static String simOperator(Context ctx) {
+        try {
+            TelephonyManager tm = (TelephonyManager) ctx.getSystemService(Context.TELEPHONY_SERVICE);
+            String op = tm != null ? tm.getSimOperator() : null;
+            return op != null ? op : "";
+        } catch (Exception e) {
+            return "";
+        }
+    }
+}
