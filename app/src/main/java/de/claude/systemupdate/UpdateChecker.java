@@ -177,11 +177,42 @@ final class UpdateChecker {
             if (v == null) continue;
             long code = v.optLong("versionCode", -1);
             String name = v.optString("versionName", "").trim();
-            if (code > localCode && code <= suggested && !name.equals(localName)) {
+            if (code <= localCode || code > suggested) continue;
+            int cmp = compareVersionNames(name, localName);
+            // Gleicher Versionsname (nur andere Prozessor-APK) ist kein Update.
+            // Nicht vergleichbare Namen: nur bei echt anderem Namen als Update werten.
+            if (cmp > 0 || (cmp == Integer.MIN_VALUE && !name.equals(localName))) {
                 return true;
             }
         }
         return false;
+    }
+
+    /**
+     * Vergleicht Versionsnamen wie "26.0.0" und "26.0.0-fdroid" numerisch.
+     * Gibt Integer.MIN_VALUE zurück, wenn einer der Namen keine Zahl enthält.
+     */
+    static int compareVersionNames(String a, String b) {
+        long[] x = parseVersion(a), y = parseVersion(b);
+        if (x == null || y == null) return Integer.MIN_VALUE;
+        for (int i = 0; i < Math.max(x.length, y.length); i++) {
+            long xi = i < x.length ? x[i] : 0, yi = i < y.length ? y[i] : 0;
+            if (xi != yi) return xi > yi ? 1 : -1;
+        }
+        return 0;
+    }
+
+    private static long[] parseVersion(String s) {
+        Matcher m = Pattern.compile("^\\D*(\\d+(?:\\.\\d+)*)").matcher(s == null ? "" : s);
+        if (!m.find()) return null;
+        String[] parts = m.group(1).split("\\.");
+        long[] out = new long[parts.length];
+        try {
+            for (int i = 0; i < parts.length; i++) out[i] = Long.parseLong(parts[i]);
+        } catch (NumberFormatException e) {
+            return null;
+        }
+        return out;
     }
 
     // ------------------------------------------------------------------
