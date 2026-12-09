@@ -13,6 +13,8 @@
         <package android:name="com.android.chrome" />
         <package android:name="com.google.android.trichromelibrary" />
         <package android:name="com.sec.android.app.samsungapps" />
+        <package android:name="org.fdroid.fdroid" />
+        <package android:name="org.fdroid.basic" />
         <intent>
             <action android:name="android.settings.SYSTEM_UPDATE_SETTINGS" />
         </intent>

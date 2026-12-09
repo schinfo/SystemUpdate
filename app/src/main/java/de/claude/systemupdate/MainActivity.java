@@ -164,17 +164,62 @@ public class MainActivity extends Activity {
         box.addView(makeComponentSection("Android System WebView", webViewPkg, 0xFF5C6BC0));
         // Galaxy Store nur zeigen, wenn er installiert ist (Samsung-Geräte)
         if (isInstalled(GALAXY_STORE_PKG)) {
-            LinearLayout section = (LinearLayout) makeComponentSection("Galaxy Store",
-                    GALAXY_STORE_PKG, 0xFFE8407A, v -> openGalaxyStoreUpdates());
-            LinearLayout card = (LinearLayout) section.getChildAt(1);
-            View div = new View(this);
-            div.setBackgroundColor(getColor(R.color.divider));
-            card.addView(div, new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT, Math.max(1, dp(1) / 2)));
-            card.addView(makeActionRow("⚙", "Sprung zu den Updates einstellen", 0xFFE8407A,
-                    v -> chooseGalaxyStoreMethod()));
-            box.addView(section);
+            box.addView(makeComponentSection("Galaxy Store", GALAXY_STORE_PKG, 0xFFE8407A,
+                    v -> openGalaxyStoreUpdates()));
         }
+        String fdroid = getFDroidPackage();
+        if (fdroid != null) {
+            box.addView(makeComponentSection("F-Droid", fdroid, 0xFF1976D2,
+                    v -> openFDroidUpdates(fdroid)));
+        }
+
+        // Ganz unten: erweiterte Einstellungen
+        LinearLayout adv = findViewById(R.id.advanced);
+        adv.removeAllViews();
+        if (isInstalled(GALAXY_STORE_PKG)) {
+            TextView head = new TextView(this);
+            head.setText("Erweitert");
+            head.setTextColor(getColor(R.color.text));
+            head.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+            head.setTypeface(Typeface.DEFAULT_BOLD);
+            head.setPadding(dp(2), dp(28), 0, dp(10));
+            adv.addView(head);
+
+            LinearLayout card = new LinearLayout(this);
+            card.setOrientation(LinearLayout.VERTICAL);
+            card.setBackgroundResource(R.drawable.card_bg);
+            card.setPadding(dp(18), dp(4), dp(18), dp(4));
+            card.addView(makeActionRow("⚙", "Galaxy Store: Sprung zu den Updates einstellen",
+                    0xFF757575, v -> chooseGalaxyStoreMethod()));
+            adv.addView(card);
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // F-Droid
+    // ------------------------------------------------------------------
+
+    private static final String[] FDROID_PKGS = {"org.fdroid.fdroid", "org.fdroid.basic"};
+
+    private String getFDroidPackage() {
+        for (String p : FDROID_PKGS) if (isInstalled(p)) return p;
+        return null;
+    }
+
+    /** Öffnet in F-Droid direkt den Reiter „Updates“. */
+    private void openFDroidUpdates(String pkg) {
+        Intent updates = new Intent(Intent.ACTION_MAIN)
+                .setComponent(new ComponentName(pkg, "org.fdroid.fdroid.views.main.MainActivity"))
+                .putExtra("org.fdroid.fdroid.views.main.MainActivity.VIEW_UPDATES", true)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        if (tryStart(updates)) return;
+
+        Intent launch = getPackageManager().getLaunchIntentForPackage(pkg);
+        if (launch != null && tryStart(launch)) {
+            toast("Tippe unten auf „Updates“.");
+            return;
+        }
+        toast("F-Droid konnte nicht geöffnet werden.");
     }
 
     private static final String GALAXY_STORE_PKG = "com.sec.android.app.samsungapps";
