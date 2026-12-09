@@ -164,24 +164,158 @@ public class MainActivity extends Activity {
         box.addView(makeComponentSection("Android System WebView", webViewPkg, 0xFF5C6BC0));
         // Galaxy Store nur zeigen, wenn er installiert ist (Samsung-Geräte)
         if (isInstalled(GALAXY_STORE_PKG)) {
-            box.addView(makeComponentSection("Galaxy Store", GALAXY_STORE_PKG, 0xFFE8407A,
-                    v -> openGalaxyStoreUpdates()));
+            LinearLayout section = (LinearLayout) makeComponentSection("Galaxy Store",
+                    GALAXY_STORE_PKG, 0xFFE8407A, v -> openGalaxyStoreUpdates());
+            LinearLayout card = (LinearLayout) section.getChildAt(1);
+            View div = new View(this);
+            div.setBackgroundColor(getColor(R.color.divider));
+            card.addView(div, new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, Math.max(1, dp(1) / 2)));
+            card.addView(makeActionRow("⚙", "Sprung zu den Updates einstellen", 0xFFE8407A,
+                    v -> chooseGalaxyStoreMethod()));
+            box.addView(section);
         }
     }
 
     private static final String GALAXY_STORE_PKG = "com.sec.android.app.samsungapps";
+    private static final String PREF_GS_METHOD = "galaxy_store_method";
+
+    /** Die verschiedenen Wege, im Galaxy Store die Update-Liste zu öffnen. */
+    private List<Intent> galaxyStoreMethods() {
+        List<Intent> list = new ArrayList<>();
+
+        // A: Genau der Sprung, den der Galaxy Store selbst beim langen Drücken auf sein
+        //    Symbol anbietet („Updates“) – direkt aus der App ausgelesen
+        Intent fromShortcut = readGalaxyStoreUpdateShortcut();
+        list.add(fromShortcut);
+
+        // B: Hauptseite mit Shortcut-Kennung „updates“
+        list.add(new Intent(Intent.ACTION_MAIN)
+                .setComponent(new ComponentName(GALAXY_STORE_PKG,
+                        GALAXY_STORE_PKG + ".SamsungAppsMainActivity"))
+                .putExtra("shortcut_id", "updates"));
+
+        // C: Deep-Link Update-Liste
+        list.add(new Intent(Intent.ACTION_VIEW, Uri.parse("samsungapps://UpdateList/"))
+                .setPackage(GALAXY_STORE_PKG));
+
+        // D: Deep-Link „Meine Apps“
+        list.add(new Intent(Intent.ACTION_VIEW, Uri.parse("samsungapps://MyApps/"))
+                .setPackage(GALAXY_STORE_PKG));
+
+        for (Intent i : list) {
+            if (i != null) {
+                // Neu starten statt eine offene Startseite nach vorn zu holen
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            }
+        }
+        return list;
+    }
 
     /** Öffnet im Galaxy Store die Liste der verfügbaren App-Updates. */
     private void openGalaxyStoreUpdates() {
-        Intent updates = new Intent(Intent.ACTION_VIEW, Uri.parse("samsungapps://UpdateList/"))
-                .setPackage(GALAXY_STORE_PKG);
-        if (tryStart(updates)) return;
+        List<Intent> methods = galaxyStoreMethods();
+        int chosen = getPreferences(MODE_PRIVATE).getInt(PREF_GS_METHOD, -1);
+
+        if (chosen >= 0 && chosen < methods.size() && methods.get(chosen) != null
+                && tryStart(methods.get(chosen))) return;
+
+        for (Intent i : methods) {
+            if (i != null && tryStart(i)) return;
+        }
         Intent launch = getPackageManager().getLaunchIntentForPackage(GALAXY_STORE_PKG);
         if (launch != null && tryStart(launch)) {
             toast("Tippe auf „Menü“ → „Updates“.");
             return;
         }
         toast("Galaxy Store konnte nicht geöffnet werden.");
+    }
+
+    /** Lässt den Weg auswählen, der auf diesem Gerät wirklich bei den Updates landet. */
+    private void chooseGalaxyStoreMethod() {
+        List<Intent> methods = galaxyStoreMethods();
+        String[] names = {
+                "Methode A – wie Symbol lange drücken" + (methods.get(0) == null ? " (nicht verfügbar)" : ""),
+                "Methode B – Shortcut „updates“",
+                "Methode C – Link Update-Liste",
+                "Methode D – Link Meine Apps"
+        };
+        int current = getPreferences(MODE_PRIVATE).getInt(PREF_GS_METHOD, -1);
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("Welche Methode öffnet die Updates?")
+                .setSingleChoiceItems(names, current, (d, which) -> {
+                    getPreferences(MODE_PRIVATE).edit().putInt(PREF_GS_METHOD, which).apply();
+                    d.dismiss();
+                    Intent i = methods.get(which);
+                    if (i == null || !tryStart(i)) {
+                        toast("Diese Methode funktioniert auf deinem Gerät nicht.");
+                    } else {
+                        toast("Gespeichert. Landest du nicht bei den Updates, probiere die nächste Methode.");
+                    }
+                })
+                .setNegativeButton("Abbrechen", null)
+                .show();
+    }
+
+    /**
+     * Liest aus dem Galaxy Store den Shortcut „Updates“, den er beim langen Drücken auf sein
+     * Symbol anbietet (Datei shortcuts.xml), und baut daraus den passenden Intent.
+     */
+    private Intent readGalaxyStoreUpdateShortcut() {
+        final String ns = "http://schemas.android.com/apk/res/android";
+        try {
+            PackageManager pm = getPackageManager();
+            Intent main = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+                    .setPackage(GALAXY_STORE_PKG);
+            List<android.content.pm.ResolveInfo> ris =
+                    pm.queryIntentActivities(main, PackageManager.GET_META_DATA);
+            android.content.res.Resources res = pm.getResourcesForApplication(GALAXY_STORE_PKG);
+
+            for (android.content.pm.ResolveInfo ri : ris) {
+                Bundle meta = ri.activityInfo.metaData;
+                if (meta == null) continue;
+                int xmlId = meta.getInt("android.app.shortcuts", 0);
+                if (xmlId == 0) continue;
+
+                android.content.res.XmlResourceParser p = res.getXml(xmlId);
+                boolean inUpdateShortcut = false;
+                Intent found = null;
+                int ev;
+                while ((ev = p.next()) != org.xmlpull.v1.XmlPullParser.END_DOCUMENT) {
+                    if (ev == org.xmlpull.v1.XmlPullParser.START_TAG) {
+                        String tag = p.getName();
+                        if ("shortcut".equals(tag)) {
+                            String id = p.getAttributeValue(ns, "shortcutId");
+                            inUpdateShortcut = id != null
+                                    && id.toLowerCase(Locale.ROOT).contains("update");
+                            found = null;
+                        } else if (inUpdateShortcut && "intent".equals(tag)) {
+                            Intent i = new Intent();
+                            String action = p.getAttributeValue(ns, "action");
+                            String pkg = p.getAttributeValue(ns, "targetPackage");
+                            String cls = p.getAttributeValue(ns, "targetClass");
+                            String data = p.getAttributeValue(ns, "data");
+                            i.setAction(action != null ? action : Intent.ACTION_VIEW);
+                            if (pkg != null && cls != null) i.setClassName(pkg, cls);
+                            else i.setPackage(GALAXY_STORE_PKG);
+                            if (data != null) i.setData(Uri.parse(data));
+                            found = i;
+                        } else if (inUpdateShortcut && "extra".equals(tag) && found != null) {
+                            String name = p.getAttributeValue(ns, "name");
+                            String value = p.getAttributeValue(ns, "value");
+                            if (name != null) found.putExtra(name, value);
+                        }
+                    } else if (ev == org.xmlpull.v1.XmlPullParser.END_TAG
+                            && "shortcut".equals(p.getName()) && inUpdateShortcut) {
+                        p.close();
+                        return found;
+                    }
+                }
+                p.close();
+            }
+        } catch (Exception ignored) {
+        }
+        return null;
     }
 
     private boolean isInstalled(String pkg) {
