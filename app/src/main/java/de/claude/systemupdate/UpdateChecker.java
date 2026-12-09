@@ -112,11 +112,13 @@ final class UpdateChecker {
             for (PackageInfo p : e.getValue()) {
                 pool.execute(() -> {
                     try {
-                        long remote = -1;
                         String[] repos = {
                                 "https://f-droid.org/api/v1/packages/",
                                 "https://apt.izzysoft.de/fdroid/api/v1/packages/"};
                         boolean answered = false;
+                        boolean update = false;
+                        long localCode = versionCode(p);
+                        String localName = p.versionName != null ? p.versionName.trim() : "";
                         for (String repo : repos) {
                             String body;
                             try {
@@ -126,11 +128,12 @@ final class UpdateChecker {
                             }
                             answered = true;
                             if (body == null) continue;   // App gibt es in dieser Quelle nicht
-                            JSONObject j = new JSONObject(body);
-                            remote = Math.max(remote, j.optLong("suggestedVersionCode", -1));
+                            if (hasNewerVersion(new JSONObject(body), localCode, localName)) {
+                                update = true;
+                            }
                         }
                         if (answered) good.incrementAndGet();
-                        if (remote > versionCode(p)) r.apps.add(label(pm, p));
+                        if (update) r.apps.add(label(pm, p));
                     } catch (Exception ignored) {
                     }
                 });
@@ -152,6 +155,33 @@ final class UpdateChecker {
         synchronized (r.apps) {
             Collections.sort(r.apps, String.CASE_INSENSITIVE_ORDER);
         }
+    }
+
+    /**
+     * Prüft eine Antwort der F-Droid-API auf eine echte neue Version.
+     * Viele Apps (z. B. RustDesk, Jitsi Meet) haben je Prozessorart (armv7, arm64, x86_64)
+     * eine eigene APK mit eigener versionCode, z. B. 105030001/…002/…003 für dieselbe
+     * Version 1.5.3. Ein höherer versionCode allein heißt also noch kein Update.
+     * Ein Update liegt nur vor, wenn eine stabile Version (versionCode ≤ suggestedVersionCode)
+     * mit höherem versionCode UND anderer versionName als der installierten existiert.
+     */
+    static boolean hasNewerVersion(JSONObject j, long localCode, String localName) {
+        long suggested = j.optLong("suggestedVersionCode", -1);
+        if (suggested <= localCode) return false;
+        org.json.JSONArray pkgs = j.optJSONArray("packages");
+        if (pkgs == null || pkgs.length() == 0) {
+            return true;   // ohne Versionsliste: bisheriges Verhalten
+        }
+        for (int i = 0; i < pkgs.length(); i++) {
+            JSONObject v = pkgs.optJSONObject(i);
+            if (v == null) continue;
+            long code = v.optLong("versionCode", -1);
+            String name = v.optString("versionName", "").trim();
+            if (code > localCode && code <= suggested && !name.equals(localName)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // ------------------------------------------------------------------
