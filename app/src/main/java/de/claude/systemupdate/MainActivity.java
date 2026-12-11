@@ -50,6 +50,21 @@ public class MainActivity extends Activity {
         findViewById(R.id.btn_play_system).setOnClickListener(v -> openPlaySystemUpdate());
         findViewById(R.id.btn_apps).setOnClickListener(v -> openPlayStoreUpdates());
         findViewById(R.id.btn_share).setOnClickListener(v -> shareInfo());
+        installReceiver = SelfUpdater.registerStatusReceiver(this, msg -> {
+            selfDownloading = false;
+            selfProgress = -1;
+            toast(msg);
+            renderSelfUpdate();
+        });
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        try {
+            unregisterReceiver(installReceiver);
+        } catch (Exception ignored) {
+        }
     }
 
     @Override
@@ -97,6 +112,8 @@ public class MainActivity extends Activity {
         rows.add(new String[]{"Laufzeit seit Neustart", formatUptime(SystemClock.elapsedRealtime())});
 
         statusViews.clear();
+        renderSelfUpdate();
+        startSelfCheck(false);
         renderComponents(webViewPkg);
         applyStoreStatus();
         startStoreCheck(false);
@@ -106,6 +123,132 @@ public class MainActivity extends Activity {
         for (int i = 0; i < rows.size(); i++) {
             list.addView(makeRow(rows.get(i)[0], rows.get(i)[1], i < rows.size() - 1));
         }
+    }
+
+    // ------------------------------------------------------------------
+    // Neue Version dieser App auf GitHub
+    // ------------------------------------------------------------------
+
+    private static final String PREF_SKIPPED_BUILD = "skipped_build";
+    private static SelfUpdater.Release newRelease;
+    private static long lastSelfCheck = 0;
+    private static boolean selfChecking = false;
+    private static boolean selfDownloading = false;
+    private static int selfProgress = -1;
+    private android.content.BroadcastReceiver installReceiver;
+
+    /** Fragt GitHub höchstens alle 6 Stunden (oder sofort, wenn manuell ausgelöst). */
+    private void startSelfCheck(boolean manual) {
+        if (selfChecking || selfDownloading) return;
+        if (!manual && System.currentTimeMillis() - lastSelfCheck < 6 * 60 * 60 * 1000L) return;
+        selfChecking = true;
+        if (manual) getPreferences(MODE_PRIVATE).edit().remove(PREF_SKIPPED_BUILD).apply();
+        final Context app = getApplicationContext();
+        new Thread(() -> {
+            SelfUpdater.Release rel = null;
+            boolean failed = false;
+            try {
+                rel = SelfUpdater.findNewer(app);
+            } catch (Exception e) {
+                failed = true;
+            }
+            final SelfUpdater.Release found = rel;
+            final boolean err = failed;
+            runOnUiThread(() -> {
+                selfChecking = false;
+                if (!err) {
+                    newRelease = found;
+                    lastSelfCheck = System.currentTimeMillis();
+                }
+                if (manual) {
+                    if (err) toast("GitHub nicht erreichbar – später noch einmal versuchen.");
+                    else if (found == null) toast("System Update ist aktuell.");
+                }
+                renderSelfUpdate();
+            });
+        }).start();
+    }
+
+    private void renderSelfUpdate() {
+        LinearLayout box = findViewById(R.id.self_update);
+        box.removeAllViews();
+        long skipped = getPreferences(MODE_PRIVATE).getLong(PREF_SKIPPED_BUILD, -1);
+        if (newRelease == null || (newRelease.build == skipped && !selfDownloading)) {
+            box.setVisibility(View.GONE);
+            return;
+        }
+        box.setVisibility(View.VISIBLE);
+        box.setBackgroundResource(R.drawable.card_bg);
+        box.setPadding(dp(18), dp(16), dp(18), dp(10));
+        LinearLayout.LayoutParams outer = (LinearLayout.LayoutParams) box.getLayoutParams();
+        outer.setMargins(0, 0, 0, dp(16));
+        box.setLayoutParams(outer);
+
+        TextView title = new TextView(this);
+        title.setText("Neue Version von System Update");
+        title.setTextColor(getColor(R.color.text));
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        box.addView(title);
+
+        TextView info = new TextView(this);
+        String t = newRelease.title + (newRelease.prerelease ? "  ·  Testversion" : "")
+                + "\nInstalliert: Build " + SelfUpdater.ownBuild(this);
+        if (selfDownloading) {
+            t += "\n" + (selfProgress >= 0 ? "Wird heruntergeladen … " + selfProgress + " %"
+                    : "Wird heruntergeladen …");
+        }
+        info.setText(t);
+        info.setTextColor(getColor(R.color.text_muted));
+        info.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        info.setPadding(0, dp(4), 0, dp(6));
+        box.addView(info);
+
+        if (!selfDownloading) {
+            box.addView(makeActionRow("⬇", "Aktualisieren", getColor(R.color.ok),
+                    v -> installNewRelease()));
+            box.addView(makeActionRow("⏭", "Diese Version überspringen", 0xFF757575, v -> {
+                getPreferences(MODE_PRIVATE).edit()
+                        .putLong(PREF_SKIPPED_BUILD, newRelease.build).apply();
+                toast("Übersprungen. Erst die nächste Version wird wieder angezeigt.");
+                renderSelfUpdate();
+            }));
+        }
+    }
+
+    private void installNewRelease() {
+        if (newRelease == null || selfDownloading) return;
+        if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+            toast("Bitte „Apps installieren“ erlauben und dann erneut auf Aktualisieren tippen.");
+            tryStart(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    Uri.parse("package:" + getPackageName())));
+            return;
+        }
+        selfDownloading = true;
+        selfProgress = -1;
+        renderSelfUpdate();
+        final SelfUpdater.Release rel = newRelease;
+        final Context app = getApplicationContext();
+        new Thread(() -> {
+            try {
+                SelfUpdater.downloadAndInstall(app, rel, p -> runOnUiThread(() -> {
+                    selfProgress = p;
+                    renderSelfUpdate();
+                }));
+                runOnUiThread(() -> {
+                    selfDownloading = false;
+                    selfProgress = -1;
+                    renderSelfUpdate();
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> {
+                    selfDownloading = false;
+                    selfProgress = -1;
+                    toast("Download fehlgeschlagen – bitte später erneut versuchen.");
+                    renderSelfUpdate();
+                });
+            }
+        }).start();
     }
 
     // ------------------------------------------------------------------
@@ -265,7 +408,7 @@ public class MainActivity extends Activity {
         // Ganz unten: erweiterte Einstellungen
         LinearLayout adv = findViewById(R.id.advanced);
         adv.removeAllViews();
-        if (isInstalled(GALAXY_STORE_PKG)) {
+        {
             TextView head = new TextView(this);
             head.setText("Erweitert");
             head.setTextColor(getColor(R.color.text));
@@ -278,8 +421,12 @@ public class MainActivity extends Activity {
             card.setOrientation(LinearLayout.VERTICAL);
             card.setBackgroundResource(R.drawable.card_bg);
             card.setPadding(dp(18), dp(4), dp(18), dp(4));
-            card.addView(makeActionRow("⚙", "Galaxy Store: Sprung zu den Updates einstellen",
-                    0xFF757575, v -> chooseGalaxyStoreMethod()));
+            card.addView(makeActionRow("↻", "System Update: nach neuer Version suchen",
+                    0xFF757575, v -> startSelfCheck(true)));
+            if (isInstalled(GALAXY_STORE_PKG)) {
+                card.addView(makeActionRow("⚙", "Galaxy Store: Sprung zu den Updates einstellen",
+                        0xFF757575, v -> chooseGalaxyStoreMethod()));
+            }
             adv.addView(card);
         }
     }

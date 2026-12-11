@@ -4,6 +4,8 @@
     <!-- Internet für die Abfrage bei Galaxy Store / F-Droid, Paketliste für die installierten Apps -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+    <!-- Damit sich die App selbst von GitHub aktualisieren kann (Android fragt jedes Mal nach) -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <!-- Nötig ab Android 11, damit die App diese Pakete sehen darf -->
     <queries>
