@@ -45,6 +45,8 @@ public class MainActivity extends Activity {
         setContentView(R.layout.activity_main);
 
         applySystemBarInsets(findViewById(R.id.scroll));
+        ((TextView) findViewById(R.id.app_version)).setText("System Update "
+                + getAppVersion(getPackageName()) + "  ·  Build " + SelfUpdater.ownBuild(this));
 
         findViewById(R.id.btn_check).setOnClickListener(v -> openSystemUpdate());
         findViewById(R.id.btn_play_system).setOnClickListener(v -> openPlaySystemUpdate());

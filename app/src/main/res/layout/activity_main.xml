@@ -23,10 +23,18 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="20dp"
             android:text="@string/subtitle"
             android:textColor="@color/text_muted"
             android:textSize="15sp" />
+
+        <TextView
+            android:id="@+id/app_version"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:layout_marginBottom="20dp"
+            android:textColor="@color/text_muted"
+            android:textSize="13sp" />
 
         <!-- Hinweis auf eine neue Version dieser App (wird im Code gefüllt) -->
         <LinearLayout

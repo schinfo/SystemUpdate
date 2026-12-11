@@ -32,8 +32,8 @@ final class GoogleChecker {
             "https://versionhistory.googleapis.com/v1/chrome/platforms/android/channels/stable/versions";
 
     /** Tage, nach denen eine neue Version bei (fast) allen angekommen sein sollte. */
-    static final int GMS_GRACE_DAYS = 21;
-    static final int WEBVIEW_GRACE_DAYS = 14;
+    static final int GMS_GRACE_DAYS = 35;
+    static final int WEBVIEW_GRACE_DAYS = 42;
 
     static final Pattern GMS = Pattern.compile(
             "Google Play services v(\\d+)\\.(\\d+)\\s*\\((\\d{4}-\\d{2}-\\d{2})\\)",
@@ -147,8 +147,10 @@ final class GoogleChecker {
     /**
      * WebView-Prüfung anhand der Versionen, die Google gerade tatsächlich ausliefert
      * (inkl. Anteil der Geräte). WebView nutzt dieselben Nummern wie Chrome.
-     * grün = installiert ist eine der ausgelieferten Versionen oder neuer,
-     * rot  = installiert ist älter als alles, was Google noch ausliefert.
+     * Verglichen wird nur die Hauptversion (z. B. 158 / 160): kleine Patches kommen bei
+     * WebView still und erscheinen nicht als Update im Play Store.
+     * grün = installierte Hauptversion wird noch ausgeliefert oder ist neuer,
+     * rot  = installierte Hauptversion ist älter als alles, was Google noch ausliefert.
      * Gibt false zurück, wenn die Antwort nicht auswertbar war.
      */
     static boolean evaluateWebViewServed(UpdateChecker.Result r, String installedName, String json) {
@@ -169,16 +171,16 @@ final class GoogleChecker {
             }
             if (inst == null || min == null) return false;
             r.ok = true;
-            if (cmp(inst, max, 4) >= 0) {
+            if (cmp(inst, max, 1) >= 0) {
                 r.level = "ok";
-                r.message = "Aktuell (neueste Version: " + maxName + ")";
-            } else if (cmp(inst, min, 4) >= 0) {
+                r.message = "Aktuell (neueste Version: " + max[0] + ")";
+            } else if (cmp(inst, min, 1) >= 0) {
                 r.level = "ok";
                 r.message = "Aktuell für dein Gerät\nVersion " + max[0]
                         + " wird gerade schrittweise verteilt und kommt von allein";
             } else {
                 r.level = "bad";
-                r.message = "Update verfügbar: Version " + maxName
+                r.message = "Update verfügbar: Version " + max[0]
                         + "\nBitte im Play Store aktualisieren";
             }
             return true;
