@@ -164,8 +164,17 @@ final class UpdateChecker {
             Result r = new Result();
             out.put(webViewPkg, r);
             String wvVersion = versionName(pm, webViewPkg);
-            GoogleChecker.evaluate(r, wvVersion, GoogleChecker.parse(notes, false),
-                    1, GoogleChecker.WEBVIEW_GRACE_DAYS, now);
+            // Zuerst: was liefert Google gerade wirklich aus (genaueste Quelle)
+            boolean done = false;
+            try {
+                String served = get(GoogleChecker.CHROME_SERVED, false);
+                if (served != null) done = GoogleChecker.evaluateWebViewServed(r, wvVersion, served);
+            } catch (Exception ignored) {
+            }
+            if (!done) {
+                GoogleChecker.evaluate(r, wvVersion, GoogleChecker.parse(notes, false),
+                        1, GoogleChecker.WEBVIEW_GRACE_DAYS, now);
+            }
             if (!r.ok) {
                 try {
                     String json = get(GoogleChecker.CHROME_API, false);

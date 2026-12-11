@@ -140,6 +140,53 @@ final class GoogleChecker {
         }
     }
 
+    static final String CHROME_SERVED =
+            "https://versionhistory.googleapis.com/v1/chrome/platforms/android/channels/stable"
+            + "/versions/all/releases?filter=endtime=none";
+
+    /**
+     * WebView-Prüfung anhand der Versionen, die Google gerade tatsächlich ausliefert
+     * (inkl. Anteil der Geräte). WebView nutzt dieselben Nummern wie Chrome.
+     * grün = installiert ist eine der ausgelieferten Versionen oder neuer,
+     * rot  = installiert ist älter als alles, was Google noch ausliefert.
+     * Gibt false zurück, wenn die Antwort nicht auswertbar war.
+     */
+    static boolean evaluateWebViewServed(UpdateChecker.Result r, String installedName, String json) {
+        try {
+            long[] inst = UpdateChecker.parseVersionPublic(installedName);
+            org.json.JSONArray rel = new org.json.JSONObject(json).getJSONArray("releases");
+            long[] min = null, max = null;
+            String maxName = null;
+            for (int i = 0; i < rel.length(); i++) {
+                String v = rel.getJSONObject(i).optString("version", "");
+                long[] p = UpdateChecker.parseVersionPublic(v);
+                if (p == null) continue;
+                if (min == null || cmp(p, min, 4) < 0) min = p;
+                if (max == null || cmp(p, max, 4) > 0) {
+                    max = p;
+                    maxName = v;
+                }
+            }
+            if (inst == null || min == null) return false;
+            r.ok = true;
+            if (cmp(inst, max, 4) >= 0) {
+                r.level = "ok";
+                r.message = "Aktuell (neueste Version: " + maxName + ")";
+            } else if (cmp(inst, min, 4) >= 0) {
+                r.level = "ok";
+                r.message = "Aktuell für dein Gerät\nVersion " + max[0]
+                        + " wird gerade schrittweise verteilt und kommt von allein";
+            } else {
+                r.level = "bad";
+                r.message = "Update verfügbar: Version " + maxName
+                        + "\nBitte im Play Store aktualisieren";
+            }
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     static int cmp(long[] a, long[] b, int parts) {
         for (int i = 0; i < parts; i++) {
             long x = i < a.length ? a[i] : 0, y = i < b.length ? b[i] : 0;
