@@ -20,7 +20,8 @@ import java.util.regex.Pattern;
  *
  * Google verteilt neue Versionen schrittweise über Tage bis Wochen. Deshalb:
  *  grün = installiert ist mindestens die neueste Version
- *  gelb = eine neuere Version wird gerade verteilt (kommt meist von allein)
+ *  grün mit Hinweis = eine neuere Version wird gerade schrittweise verteilt
+ *                     (im Play Store meist noch nicht sichtbar, kommt von allein)
  *  rot  = auch eine Version, die schon länger verteilt wird, fehlt noch
  */
 final class GoogleChecker {
@@ -109,9 +110,12 @@ final class GoogleChecker {
             r.message = "Update verfügbar: Version " + newest.label
                     + "\nBitte im Play Store aktualisieren";
         } else {
-            r.level = "warn";
-            r.message = "Neue Version " + newest.label + " wird gerade verteilt (seit "
-                    + d.format(newest.date) + ")\nKommt meist in den nächsten Tagen von allein";
+            // Google verteilt neue Versionen schrittweise – im Play Store ist sie für dieses
+            // Gerät oft noch gar nicht sichtbar. Deshalb kein Alarm, nur ein Hinweis.
+            r.level = "ok";
+            r.message = "Aktuell für dein Gerät\nVersion " + newest.label
+                    + " wird seit " + d.format(newest.date)
+                    + " schrittweise verteilt und kommt von allein";
         }
     }
 
@@ -128,8 +132,9 @@ final class GoogleChecker {
                 r.level = "ok";
                 r.message = "Aktuell (neueste Version: " + major + ")";
             } else {
-                r.level = "warn";
-                r.message = "Neuere Version " + major + " verfügbar\nWird evtl. noch verteilt";
+                r.level = "ok";
+                r.message = "Aktuell für dein Gerät\nVersion " + major
+                        + " wird gerade schrittweise verteilt und kommt von allein";
             }
         } catch (Exception ignored) {
         }
