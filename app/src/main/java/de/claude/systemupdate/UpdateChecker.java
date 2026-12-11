@@ -163,13 +163,13 @@ final class UpdateChecker {
         if (webViewPkg != null && isInstalled(pm, webViewPkg)) {
             Result r = new Result();
             out.put(webViewPkg, r);
-            String installed = versionName(pm, webViewPkg);
-            GoogleChecker.evaluate(r, installed, GoogleChecker.parse(notes, false),
+            String wvVersion = versionName(pm, webViewPkg);
+            GoogleChecker.evaluate(r, wvVersion, GoogleChecker.parse(notes, false),
                     1, GoogleChecker.WEBVIEW_GRACE_DAYS, now);
             if (!r.ok) {
                 try {
                     String json = get(GoogleChecker.CHROME_API, false);
-                    if (json != null) GoogleChecker.evaluateWebViewFallback(r, installed, json);
+                    if (json != null) GoogleChecker.evaluateWebViewFallback(r, wvVersion, json);
                 } catch (Exception ignored) {
                 }
             }
