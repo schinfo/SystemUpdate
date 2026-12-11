@@ -32,8 +32,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "build-${{ github.run_number }}" SystemUpdate.apk \
-            --title "System-Update ${{ github.run_number }}" \
+          if [ "${{ github.ref_name }}" = "main" ]; then EXTRA=""; TITLE=""; else EXTRA="--prerelease"; TITLE=" (Test: ${{ github.ref_name }})"; fi
+          gh release create "build-${{ github.run_number }}" SystemUpdate.apk $EXTRA \
+            --target "${{ github.sha }}" \
+            --title "System-Update ${{ github.run_number }}$TITLE" \
             --notes "Lade SystemUpdate.apk herunter und installiere sie auf deinem Handy."
 
       - uses: actions/upload-artifact@v4

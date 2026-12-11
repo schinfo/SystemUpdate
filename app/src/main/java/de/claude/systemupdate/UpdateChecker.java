@@ -38,6 +38,8 @@ final class UpdateChecker {
     /** Ergebnis für einen Store. */
     static final class Result {
         boolean ok;                                   // Prüfung hat funktioniert
+        String level;                                 // nur Google: "ok", "warn", "bad"
+        String message;                               // nur Google: fertiger Ampeltext
         final List<String> apps = Collections.synchronizedList(new ArrayList<>());
     }
 
@@ -45,7 +47,9 @@ final class UpdateChecker {
     }
 
     /** Liefert je Store-Paketname (Galaxy Store, Droid-ify, F-Droid …) das Ergebnis. */
-    static Map<String, Result> check(Context ctx, String[] fdroidStores) {
+    static final String GMS = "com.google.android.gms";
+
+    static Map<String, Result> check(Context ctx, String[] fdroidStores, String webViewPkg) {
         PackageManager pm = ctx.getPackageManager();
         List<PackageInfo> installed = pm.getInstalledPackages(0);
 
@@ -142,6 +146,34 @@ final class UpdateChecker {
             pool = Executors.newFixedThreadPool(8);
         }
         pool.shutdownNow();
+
+        // Google Play-Dienste und WebView (eine gemeinsame Quelle)
+        String notes = null;
+        try {
+            notes = get(GoogleChecker.NOTES_URL, true);
+        } catch (Exception ignored) {
+        }
+        java.util.Date now = new java.util.Date();
+        if (isInstalled(pm, GMS)) {
+            Result r = new Result();
+            out.put(GMS, r);
+            GoogleChecker.evaluate(r, versionName(pm, GMS), GoogleChecker.parse(notes, true),
+                    2, GoogleChecker.GMS_GRACE_DAYS, now);
+        }
+        if (webViewPkg != null && isInstalled(pm, webViewPkg)) {
+            Result r = new Result();
+            out.put(webViewPkg, r);
+            String installed = versionName(pm, webViewPkg);
+            GoogleChecker.evaluate(r, installed, GoogleChecker.parse(notes, false),
+                    1, GoogleChecker.WEBVIEW_GRACE_DAYS, now);
+            if (!r.ok) {
+                try {
+                    String json = get(GoogleChecker.CHROME_API, false);
+                    if (json != null) GoogleChecker.evaluateWebViewFallback(r, installed, json);
+                } catch (Exception ignored) {
+                }
+            }
+        }
         return out;
     }
 
@@ -219,10 +251,18 @@ final class UpdateChecker {
 
     /** HTTP-GET. Gibt null bei 404 zurück, wirft IOException bei Netzwerkfehlern. */
     private static String get(String url) throws IOException {
+        return get(url, false);
+    }
+
+    private static String get(String url, boolean browser) throws IOException {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
         c.setConnectTimeout(8000);
         c.setReadTimeout(8000);
-        c.setRequestProperty("User-Agent", "SystemUpdate-App");
+        c.setRequestProperty("User-Agent", browser
+                ? "Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 (KHTML, like Gecko) "
+                + "Chrome/130.0 Mobile Safari/537.36"
+                : "SystemUpdate-App");
+        if (browser) c.setRequestProperty("Accept-Language", "en");
         try {
             int code = c.getResponseCode();
             if (code == 404) return null;
@@ -255,6 +295,18 @@ final class UpdateChecker {
     @SuppressWarnings("deprecation")
     private static long versionCode(PackageInfo p) {
         return Build.VERSION.SDK_INT >= 28 ? p.getLongVersionCode() : p.versionCode;
+    }
+
+    static long[] parseVersionPublic(String s) {
+        return parseVersion(s);
+    }
+
+    private static String versionName(PackageManager pm, String pkg) {
+        try {
+            return pm.getPackageInfo(pkg, 0).versionName;
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     private static String label(PackageManager pm, PackageInfo p) {

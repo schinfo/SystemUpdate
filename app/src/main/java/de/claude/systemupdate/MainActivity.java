@@ -84,6 +84,7 @@ public class MainActivity extends Activity {
         rows.add(new String[]{"Android-Sicherheitsupdate", patchText});
         rows.add(new String[]{"Google Play-Systemupdate", getPlaySystemUpdateVersion()});
         String webViewPkg = getWebViewPackage();
+        currentWebViewPkg = webViewPkg;
         rows.add(new String[]{"Google Play-Dienste", getAppVersion(GMS_PKG)});
         rows.add(new String[]{"Android System WebView", getAppVersion(webViewPkg)});
         rows.add(new String[]{"Build-Nummer", Build.DISPLAY});
@@ -114,6 +115,7 @@ public class MainActivity extends Activity {
     private static final Map<String, UpdateChecker.Result> storeResults = new HashMap<>();
     private static long lastStoreCheck = 0;
     private static boolean storeChecking = false;
+    private String currentWebViewPkg;
     private final Map<String, TextView> statusViews = new HashMap<>();
 
     /** Startet die Abfrage im Hintergrund (höchstens alle 15 Minuten, außer erzwungen). */
@@ -127,7 +129,7 @@ public class MainActivity extends Activity {
         new Thread(() -> {
             Map<String, UpdateChecker.Result> r;
             try {
-                r = UpdateChecker.check(app, FDROID_PKGS);
+                r = UpdateChecker.check(app, FDROID_PKGS, currentWebViewPkg);
             } catch (Exception e) {
                 r = new HashMap<>();
             }
@@ -159,6 +161,11 @@ public class MainActivity extends Activity {
             } else if (r == null) {
                 color = getColor(R.color.text_muted);
                 text = "Noch nicht geprüft – tippen zum Prüfen";
+            } else if (r.ok && r.level != null) {
+                color = getColor("ok".equals(r.level) ? R.color.ok
+                        : "warn".equals(r.level) ? R.color.warn : R.color.bad);
+                text = r.message;
+                if (storeChecking) text += "\n(wird gerade neu geprüft …)";
             } else if (!r.ok) {
                 color = getColor(R.color.text_muted);
                 text = "Prüfung nicht möglich – keine Internetverbindung? Tippen zum Wiederholen";
@@ -510,7 +517,8 @@ public class MainActivity extends Activity {
         card.addView(ver);
 
         // Ampel für App-Stores, die sich abfragen lassen
-        if (GALAXY_STORE_PKG.equals(pkg) || java.util.Arrays.asList(FDROID_PKGS).contains(pkg)) {
+        if (GALAXY_STORE_PKG.equals(pkg) || java.util.Arrays.asList(FDROID_PKGS).contains(pkg)
+                || GMS_PKG.equals(pkg) || (pkg != null && pkg.equals(currentWebViewPkg))) {
             TextView status = new TextView(this);
             status.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
             status.setTypeface(Typeface.DEFAULT_BOLD);
