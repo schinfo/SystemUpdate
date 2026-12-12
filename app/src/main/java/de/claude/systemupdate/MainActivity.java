@@ -689,16 +689,32 @@ public class MainActivity extends Activity {
         tiles.add(new Tile(R.drawable.ic_t_globe, 0xFF5C6BC0, "WebView",
                 shortVersion(getAppVersion(webViewPkg)), "Zeigt Webseiten in Apps an",
                 webViewPkg, webViewPkg, v -> openStorePage(webViewPkg)));
+        // Feste Plätze: Platz 6 = Galaxy Store, Platz 7 = F-Droid-Client, Platz 8 = Geräteinfos.
+        // Fehlt eine App, bleibt ihr Platz trotzdem erhalten – die anderen Kacheln rücken nicht nach.
         if (isInstalled(GALAXY_STORE_PKG)) {
             tiles.add(new Tile(R.drawable.ic_t_bag, 0xFFE8407A, "Galaxy Store",
                     shortVersion(getAppVersion(GALAXY_STORE_PKG)), "Samsung-Apps und -Dienste",
                     GALAXY_STORE_PKG, GALAXY_STORE_PKG, v -> openGalaxyStoreUpdates()));
+        } else {
+            tiles.add(null);   // leerer Platz (Gerät ohne Galaxy Store)
         }
-        for (String fdroid : FDROID_PKGS) {
-            if (!isInstalled(fdroid)) continue;
-            tiles.add(new Tile(R.drawable.ic_t_android, 0xFF1976D2, getAppLabel(fdroid),
-                    shortVersion(getAppVersion(fdroid)), "Freie Apps aus F-Droid-Quellen",
-                    fdroid, fdroid, v -> openFDroidUpdates(fdroid)));
+        String fdroid = null;   // Droid-ify bevorzugt, sonst F-Droid / F-Droid Basic
+        for (String f : FDROID_PKGS) {
+            if (isInstalled(f)) {
+                fdroid = f;
+                break;
+            }
+        }
+        if (fdroid != null) {
+            final String fd = fdroid;
+            tiles.add(new Tile(R.drawable.ic_t_android, 0xFF1976D2, getAppLabel(fd),
+                    shortVersion(getAppVersion(fd)), "Freie Apps aus F-Droid-Quellen",
+                    fd, fd, v -> openFDroidUpdates(fd)));
+        } else {
+            tiles.add(new Tile(R.drawable.ic_t_android, 0xFF1976D2, "Droid-ify",
+                    "Nicht installiert", "Freie Apps aus F-Droid-Quellen",
+                    null, null, v -> installDroidify())
+                    .fixed(null, "Installieren ›"));
         }
         tiles.add(new Tile(R.drawable.ic_t_info, 0xFF757575, "Geräteinfos",
                 capitalize(Build.MANUFACTURER) + " " + Build.MODEL, "Hardware, Software, Versionen",
@@ -718,7 +734,8 @@ public class MainActivity extends Activity {
             for (int c = 0; c < cols; c++) {
                 LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(0, MATCH, 1f);
                 if (c > 0) cp.leftMargin = gap;
-                View cell = i + c < tiles.size() ? makeTile(tiles.get(i + c)) : new Space(this);
+                Tile tile = i + c < tiles.size() ? tiles.get(i + c) : null;
+                View cell = tile != null ? makeTile(tile) : new Space(this);
                 row.addView(cell, cp);
             }
         }

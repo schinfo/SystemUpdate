@@ -43,6 +43,8 @@ Entwickelt und angepasst für das **Samsung Galaxy S24 FE** (Hochformat) und das
 | **Droid-ify / F-Droid** *(wenn installiert)* | Version | direkt die Update-Ansicht | ja: Anzahl der App-Updates |
 | **Geräteinfos** | Hersteller und Modell | Fenster mit allen Gerätedaten (teilen möglich) | – (Leiste „Anzeigen“) |
 
+**Feste Anordnung:** Die Kacheln stehen immer an denselben Plätzen (Handy: 4 Reihen × 2, Tablet: 2 Reihen × 4): System-Update, Play-Systemupdate, Play Store, Play-Dienste, WebView, Galaxy Store, Droid-ify, Geräteinfos. Fehlt Droid-ify, bleibt seine Kachel stehen und zeigt „Nicht installiert“ mit „Installieren ›“. Ein Tipp lädt es direkt herunter. Ist statt Droid-ify die App F-Droid installiert, steht F-Droid auf diesem Platz. Fehlt der Galaxy Store (Geräte, die nicht von Samsung sind), bleibt sein Platz leer. Die Geräteinfos stehen dadurch immer unten rechts.
+
 Jede Kachel ist gleich aufgebaut: Symbol, Name, Version, eine kurze Beschreibung und unten eine Leiste (Ampel oder Hinweis). Auf jeder Kachel einer App gibt es oben rechts den Knopf **„App Info“**. Er öffnet die App-Info-Seite in den Android-Einstellungen (Speicher, Berechtigungen, Updates deinstallieren …).
 
 ## Geräte und Bildschirmanpassung
@@ -183,6 +185,7 @@ Es werden keine persönlichen Daten gesendet, nur Paketnamen, Versionsnummern, G
 
 | Version | Datum | Änderungen |
 |---|---|---|
+| 1.11 *(Test)* | 12.12.2026 | Feste Anordnung der Kacheln: Plätze verschieben sich nicht mehr, wenn eine App fehlt. Die Droid-ify-Kachel bleibt mit „Installieren ›“ stehen, und die Geräteinfos sind immer unten rechts |
 | 1.10 | 12.12.2026 | Beim Start prüfen, ob Droid-ify installiert ist, und anbieten, es nachzuinstallieren (auch über das Menü), mit Erklärung, was Droid-ify ist und wozu es dient. Getestet auf Galaxy S24 FE (deinstallieren und über den Hinweis neu installieren) |
 | 1.9 | 12.12.2026 | Neue kompakte Oberfläche ohne Scrollen: Kacheln in 2 Spalten (Handy) bzw. 4 Spalten (Tablet), Geräteinfos nur noch per Kachel/Menü, Extras im Menü ⋮, Knopf „Details“ heißt jetzt „App Info“, einheitliche Symbole, kurze Beschreibung auf jeder Kachel, Ampel auch für System-Update und Play-Systemupdate, auf dem Tablet alles ca. 1,4-fach vergrößert. Getestet auf Galaxy S24 FE und Galaxy Tab S10 FE |
 | 1.8 | 11.12.2026 | Ampel für Google Play-Dienste und WebView, Selbst-Update über GitHub (Aktualisieren/Überspringen), Programmversion im Kopf |
