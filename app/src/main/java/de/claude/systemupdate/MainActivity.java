@@ -573,6 +573,11 @@ public class MainActivity extends Activity {
                             + "\n\n• " + String.join("\n• ", r.apps);
                 }
             }
+            if (r != null && r.checked > 0) {
+                longText += "\n\nGeprüft: " + r.checked + " Apps, Antworten vom Server: " + r.answered
+                        + (GALAXY_STORE_PKG.equals(e.getKey()) ? "\nLändercode (CSC): "
+                        + (UpdateChecker.salesCode().isEmpty() ? "nicht lesbar" : UpdateChecker.salesCode()) : "");
+            }
             if (storeChecking && r != null) {
                 shortText += " · prüfe …";
                 longText += "\n\n(wird gerade neu geprüft …)";

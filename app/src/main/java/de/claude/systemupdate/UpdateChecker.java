@@ -1,6 +1,7 @@
 package de.claude.systemupdate;
 
 import android.content.Context;
+import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
@@ -41,6 +42,8 @@ final class UpdateChecker {
         String level;                                 // nur Google: "ok", "warn", "bad"
         String message;                               // nur Google: fertiger Ampeltext
         final List<String> apps = Collections.synchronizedList(new ArrayList<>());
+        int checked;                                  // so viele Apps wurden abgefragt
+        int answered;                                 // so viele Antworten kamen zurück
     }
 
     private UpdateChecker() {
@@ -60,13 +63,26 @@ final class UpdateChecker {
             if (isInstalled(pm, s)) fdroidApps.put(s, new ArrayList<>());
         }
 
+        // Welche Apps beim Galaxy Store abgefragt werden:
+        //  - über den Galaxy Store installiert, oder Android hat ihn als Update-Zuständigen eingetragen
+        //  - vorinstallierte Samsung-Apps (com.samsung.*, com.sec.*), auch ohne Startsymbol
+        //  - vorinstallierte Apps mit Startsymbol (Partner-Apps wie Microsoft, Netflix, Facebook …),
+        //    die Samsung ebenfalls über den Galaxy Store aktualisiert
+        java.util.Set<String> launchable = new java.util.HashSet<>();
+        if (hasGalaxy) {
+            Intent main = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
+            for (android.content.pm.ResolveInfo ri : pm.queryIntentActivities(main, 0)) {
+                launchable.add(ri.activityInfo.packageName);
+            }
+        }
         for (PackageInfo p : installed) {
             String inst = installer(pm, p.packageName);
             boolean system = p.applicationInfo != null
                     && (p.applicationInfo.flags & ApplicationInfo.FLAG_SYSTEM) != 0;
-            if (hasGalaxy && (GALAXY.equals(inst) || (system
-                    && (p.packageName.startsWith("com.samsung.")
-                    || p.packageName.startsWith("com.sec."))))) {
+            boolean samsung = p.packageName.startsWith("com.samsung.")
+                    || p.packageName.startsWith("com.sec.");
+            if (hasGalaxy && (GALAXY.equals(inst) || GALAXY.equals(updateOwner(pm, p.packageName))
+                    || (system && (samsung || launchable.contains(p.packageName))))) {
                 galaxyApps.add(p);
             }
             if (inst != null && fdroidApps.containsKey(inst)) {
@@ -84,28 +100,37 @@ final class UpdateChecker {
             String mccMnc = simOperator(ctx);
             String mcc = mccMnc.length() >= 3 ? mccMnc.substring(0, 3) : "";
             String mnc = mccMnc.length() > 3 ? mccMnc.substring(3) : "";
+            String csc = salesCode();
+            r.checked = galaxyApps.size();
             for (PackageInfo p : galaxyApps) {
                 pool.execute(() -> {
                     try {
                         String url = "https://vas.samsungapps.com/stub/stubUpdateCheck.as"
                                 + "?appId=" + enc(p.packageName)
+                                + "&callerId=" + enc(p.packageName)
                                 + "&versionCode=" + versionCode(p)
                                 + "&deviceId=" + enc(Build.MODEL)
-                                + "&mcc=" + mcc + "&mnc=" + mnc + "&csc="
+                                + "&mcc=" + mcc + "&mnc=" + mnc + "&csc=" + enc(csc)
                                 + "&sdkVer=" + Build.VERSION.SDK_INT
                                 + "&pd=0";
                         String body = get(url);
                         if (body == null) return;
                         good.incrementAndGet();
-                        // resultCode 2 = neuere Version verfügbar
-                        if ("2".equals(tag(body, "resultCode"))) {
-                            r.apps.add(label(pm, p));
+                        // resultCode 2 = neuere Version verfügbar. Zusätzlich: meldet Samsung eine
+                        // höhere Versionsnummer als installiert, ist es ebenfalls ein Update.
+                        boolean update = "2".equals(tag(body, "resultCode"));
+                        try {
+                            String vc = tag(body, "versionCode");
+                            if (vc != null && Long.parseLong(vc.trim()) > versionCode(p)) update = true;
+                        } catch (NumberFormatException ignored) {
                         }
+                        if (update) r.apps.add(label(pm, p));
                     } catch (Exception ignored) {
                     }
                 });
             }
             awaitAndMark(pool, r, good, galaxyApps.size());
+            r.answered = good.get();
             pool = Executors.newFixedThreadPool(8);
         }
 
@@ -113,6 +138,7 @@ final class UpdateChecker {
             Result r = new Result();
             out.put(e.getKey(), r);
             AtomicInteger good = new AtomicInteger();
+            r.checked = e.getValue().size();
             for (PackageInfo p : e.getValue()) {
                 pool.execute(() -> {
                     try {
@@ -143,6 +169,7 @@ final class UpdateChecker {
                 });
             }
             awaitAndMark(pool, r, good, e.getValue().size());
+            r.answered = good.get();
             pool = Executors.newFixedThreadPool(8);
         }
         pool.shutdownNow();
@@ -345,6 +372,34 @@ final class UpdateChecker {
         } catch (PackageManager.NameNotFoundException e) {
             return false;
         }
+    }
+
+    /** Ab Android 14: App, die für die Updates eines Pakets zuständig ist (sonst null). */
+    private static String updateOwner(PackageManager pm, String pkg) {
+        if (Build.VERSION.SDK_INT < 34) return null;
+        try {
+            return pm.getInstallSourceInfo(pkg).getUpdateOwnerPackageName();
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /**
+     * Samsung-Ländercode (CSC), z. B. „DBT“ für Deutschland. Samsungs eigene Apps schicken ihn
+     * bei der Update-Abfrage mit; ohne ihn findet der Server manche Updates nicht.
+     */
+    static String salesCode() {
+        String[] keys = {"ro.csc.sales_code", "persist.omc.sales_code", "ro.oem.key1", "ril.sales_code"};
+        try {
+            Class<?> sp = Class.forName("android.os.SystemProperties");
+            java.lang.reflect.Method get = sp.getMethod("get", String.class);
+            for (String k : keys) {
+                String v = (String) get.invoke(null, k);
+                if (v != null && v.trim().length() == 3) return v.trim().toUpperCase(java.util.Locale.ROOT);
+            }
+        } catch (Throwable ignored) {
+        }
+        return "";
     }
 
     private static String simOperator(Context ctx) {
