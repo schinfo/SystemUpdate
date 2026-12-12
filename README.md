@@ -17,14 +17,15 @@ Entwickelt und angepasst für das **Samsung Galaxy S24 FE** (Hochformat) und das
 1. [Was die App kann](#was-die-app-kann)
 2. [Geräte und Bildschirmanpassung](#geräte-und-bildschirmanpassung)
 3. [Bedienung](#bedienung)
-4. [Wie die Ampeln entscheiden](#wie-die-ampeln-entscheiden)
-5. [Installieren und Aktualisieren](#installieren-und-aktualisieren)
-6. [Wie die APK gebaut wird (GitHub Actions)](#wie-die-apk-gebaut-wird-github-actions)
-7. [Hauptversion und Testversionen](#hauptversion-und-testversionen)
-8. [Aufbau des Quellcodes](#aufbau-des-quellcodes)
-9. [Externe Dienste, die abgefragt werden](#externe-dienste-die-abgefragt-werden)
-10. [Bekannte Grenzen](#bekannte-grenzen)
-11. [Versionsgeschichte](#versionsgeschichte)
+4. [Droid-ify nachinstallieren](#droid-ify-nachinstallieren)
+5. [Wie die Ampeln entscheiden](#wie-die-ampeln-entscheiden)
+6. [Installieren und Aktualisieren](#installieren-und-aktualisieren)
+7. [Wie die APK gebaut wird (GitHub Actions)](#wie-die-apk-gebaut-wird-github-actions)
+8. [Hauptversion und Testversionen](#hauptversion-und-testversionen)
+9. [Aufbau des Quellcodes](#aufbau-des-quellcodes)
+10. [Externe Dienste, die abgefragt werden](#externe-dienste-die-abgefragt-werden)
+11. [Bekannte Grenzen](#bekannte-grenzen)
+12. [Versionsgeschichte](#versionsgeschichte)
 
 ---
 
@@ -74,6 +75,19 @@ Ziel der Oberfläche: **alles auf einer Seite, ohne Scrollen**. Die App baut ihr
 - **⟳ oben rechts:** alle Ampeln neu prüfen.
 - **⋮ oben rechts (Menü):** Geräteinformationen, Geräteinfos teilen, alle Ampeln neu prüfen, nach einer neuen Version von System Update suchen, Galaxy Store: Sprung zu den Updates einstellen, Hinweis.
 - Die Ampeln werden beim Start automatisch geprüft, danach höchstens alle 15 Minuten. Nach einem Besuch im Galaxy Store oder in Droid-ify wird bei der Rückkehr sofort neu geprüft.
+
+## Droid-ify nachinstallieren
+
+Für die Updates freier Apps aus F-Droid-Quellen nutzt System Update die App **Droid-ify** (`com.looker.droidify`).
+
+- **Beim Start** prüft die App, ob Droid-ify oder ein anderer F-Droid-Client (F-Droid, F-Droid Basic) installiert ist.
+- **Fehlt er,** erscheint der Hinweis „Droid-ify wird benötigt“ mit drei Möglichkeiten:
+  - **Installieren:** Die App lädt die aktuelle Droid-ify-Version herunter und übergibt sie dem Android-Installer. Android fragt dann nach deiner Genehmigung, beim ersten Mal auch, ob System Update Apps installieren darf.
+  - **Später:** Beim nächsten Start der App wird wieder gefragt.
+  - **Nicht mehr fragen:** Der Hinweis kommt nicht mehr.
+- Über das **Menü ⋮ → „Droid-ify installieren“** geht das jederzeit von Hand, solange Droid-ify fehlt.
+- **Herkunft der Datei:** zuerst das offizielle F-Droid-Archiv (`f-droid.org/repo/com.looker.droidify_<Version>.apk`, die Version kommt von der F-Droid-Paket-Schnittstelle). Ist das nicht erreichbar, kommt sie aus den GitHub-Releases des Droid-ify-Projekts (`github.com/Droid-ify/client`).
+- Code: `maybeOfferDroidify()` und `installDroidify()` in `MainActivity.java`, `findDroidifyApk()` und `downloadAndInstallApk()` in `SelfUpdater.java`.
 
 ## Wie die Ampeln entscheiden
 
@@ -141,6 +155,7 @@ Sprünge in andere Apps (alle mit Ausweichlösungen, falls ein Weg auf einem Ger
 |---|---|
 | `vas.samsungapps.com` (Samsung) | Gibt es für eine Samsung-App ein Update? |
 | `f-droid.org/api/v1/packages/…` | Neueste Version einer F-Droid-App |
+| `f-droid.org/repo/…` / `github.com/Droid-ify/client` | Droid-ify herunterladen, wenn es fehlt |
 | `apt.izzysoft.de/fdroid/api/v1/packages/…` | Neueste Version einer IzzyOnDroid-App |
 | `support.google.com` (Versionshinweise) | Veröffentlichte Versionen der Play-Dienste und der WebView |
 | `versionhistory.googleapis.com` | Veröffentlichte und ausgelieferte Chrome-/WebView-Versionen |
@@ -158,6 +173,7 @@ Es werden keine persönlichen Daten gesendet, nur Paketnamen, Versionsnummern, G
 
 | Version | Datum | Änderungen |
 |---|---|---|
+| 1.10 *(Test)* | 12.12.2026 | Beim Start prüfen, ob Droid-ify installiert ist, und anbieten, es nachzuinstallieren (auch über das Menü) |
 | 1.9 | 12.12.2026 | Neue kompakte Oberfläche ohne Scrollen: Kacheln in 2 Spalten (Handy) bzw. 4 Spalten (Tablet), Geräteinfos nur noch per Kachel/Menü, Extras im Menü ⋮, Knopf „Details“ heißt jetzt „App Info“, einheitliche Symbole, kurze Beschreibung auf jeder Kachel, Ampel auch für System-Update und Play-Systemupdate, auf dem Tablet alles ca. 1,4-fach vergrößert. Getestet auf Galaxy S24 FE und Galaxy Tab S10 FE |
 | 1.8 | 11.12.2026 | Ampel für Google Play-Dienste und WebView, Selbst-Update über GitHub (Aktualisieren/Überspringen), Programmversion im Kopf |
 | 1.7 | 09.12.2026 | Versionen numerisch vergleichen, keine falschen Droid-ify-Updates mehr wegen ABI-Versionsnummern |

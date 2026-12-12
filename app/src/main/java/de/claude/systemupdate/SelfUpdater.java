@@ -102,6 +102,34 @@ final class SelfUpdater {
         return best;
     }
 
+    /**
+     * Download-Adresse der aktuellen Droid-ify-Version: zuerst aus dem offiziellen
+     * F-Droid-Archiv (f-droid.org), sonst aus den GitHub-Releases des Droid-ify-Projekts.
+     */
+    static String findDroidifyApk() throws IOException {
+        try {
+            JSONObject j = new JSONObject(get("https://f-droid.org/api/v1/packages/com.looker.droidify"));
+            long vc = j.optLong("suggestedVersionCode", -1);
+            if (vc > 0) return "https://f-droid.org/repo/com.looker.droidify_" + vc + ".apk";
+        } catch (Exception ignored) {
+        }
+        try {
+            JSONObject rel = new JSONObject(
+                    get("https://api.github.com/repos/Droid-ify/client/releases/latest"));
+            JSONArray assets = rel.optJSONArray("assets");
+            for (int a = 0; assets != null && a < assets.length(); a++) {
+                JSONObject as = assets.getJSONObject(a);
+                String name = as.optString("name").toLowerCase();
+                if (name.endsWith(".apk") && !name.contains("debug")) {
+                    return as.optString("browser_download_url");
+                }
+            }
+        } catch (Exception e) {
+            throw new IOException("Droid-ify nicht gefunden", e);
+        }
+        throw new IOException("Droid-ify nicht gefunden");
+    }
+
     static long parseBuild(String tag) {
         if (tag == null) return -1;
         String digits = tag.replaceAll("^\\D*", "").replaceAll("\\D.*$", "");
@@ -117,19 +145,29 @@ final class SelfUpdater {
      * danach selbst nach einer Bestätigung. Blockiert – nicht auf dem UI-Thread aufrufen.
      */
     static void downloadAndInstall(Context ctx, Release rel, Progress progress) throws IOException {
+        downloadAndInstallApk(ctx, rel.apkUrl, ctx.getPackageName(), progress);
+    }
+
+    /**
+     * Lädt eine beliebige APK (diese App selbst oder z. B. Droid-ify) und übergibt sie dem
+     * Android-Paketinstaller. Android fragt danach selbst nach einer Bestätigung.
+     * Blockiert – nicht auf dem UI-Thread aufrufen.
+     */
+    static void downloadAndInstallApk(Context ctx, String apkUrl, String packageName,
+                                      Progress progress) throws IOException {
         PackageInstaller installer = ctx.getPackageManager().getPackageInstaller();
         PackageInstaller.SessionParams params =
                 new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
-        params.setAppPackageName(ctx.getPackageName());
+        params.setAppPackageName(packageName);
         int sessionId = installer.createSession(params);
         try (PackageInstaller.Session session = installer.openSession(sessionId)) {
-            HttpURLConnection c = open(rel.apkUrl);
+            HttpURLConnection c = open(apkUrl);
             try {
                 int code = c.getResponseCode();
                 if (code != 200) throw new IOException("HTTP " + code);
                 long total = c.getContentLengthLong();
                 try (InputStream in = c.getInputStream();
-                     OutputStream out = session.openWrite("SystemUpdate.apk", 0,
+                     OutputStream out = session.openWrite("app.apk", 0,
                              total > 0 ? total : -1)) {
                     byte[] buf = new byte[65536];
                     long done = 0;

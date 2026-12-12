@@ -154,6 +154,64 @@ public class MainActivity extends Activity {
         applyStoreStatus();
         startSelfCheck(false);
         startStoreCheck(false);
+        maybeOfferDroidify();
+    }
+
+    // ------------------------------------------------------------------
+    // Droid-ify nachinstallieren
+    //   Beim Start wird geprüft, ob Droid-ify (oder ein anderer F-Droid-Client) installiert ist.
+    //   Wenn nicht, bietet die App an, Droid-ify von f-droid.org herunterzuladen und zu
+    //   installieren. Android fragt danach wie gewohnt nach der Genehmigung.
+    // ------------------------------------------------------------------
+
+    private static final String PREF_DROIDIFY_NEVER = "droidify_never_ask";
+    /** Pro App-Start nur einmal fragen (nicht bei jeder Rückkehr in die App). */
+    private static boolean droidifyAskedThisLaunch = false;
+    private static boolean droidifyDownloading = false;
+
+    private boolean anyFDroidClientInstalled() {
+        for (String p : FDROID_PKGS) if (isInstalled(p)) return true;
+        return false;
+    }
+
+    private void maybeOfferDroidify() {
+        if (droidifyAskedThisLaunch || droidifyDownloading || anyFDroidClientInstalled()) return;
+        if (getPreferences(MODE_PRIVATE).getBoolean(PREF_DROIDIFY_NEVER, false)) return;
+        droidifyAskedThisLaunch = true;
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("Droid-ify wird benötigt")
+                .setMessage("Für die Updates von freien Apps aus F-Droid-Quellen nutzt System Update "
+                        + "die App Droid-ify. Sie ist auf diesem Gerät noch nicht installiert.\n\n"
+                        + "Soll ich Droid-ify jetzt von f-droid.org herunterladen und installieren? "
+                        + "Android fragt dich danach noch, ob du die Installation genehmigst.")
+                .setPositiveButton("Installieren", (d, w) -> installDroidify())
+                .setNegativeButton("Später", null)
+                .setNeutralButton("Nicht mehr fragen", (d, w) -> {
+                    getPreferences(MODE_PRIVATE).edit().putBoolean(PREF_DROIDIFY_NEVER, true).apply();
+                    toast("Du kannst Droid-ify jederzeit über das Menü ⋮ installieren.");
+                })
+                .show();
+    }
+
+    private void installDroidify() {
+        if (droidifyDownloading) return;
+        droidifyDownloading = true;
+        toast("Droid-ify wird heruntergeladen …");
+        final Context app = getApplicationContext();
+        new Thread(() -> {
+            String error = null;
+            try {
+                String url = SelfUpdater.findDroidifyApk();
+                SelfUpdater.downloadAndInstallApk(app, url, DROIDIFY_PKG, null);
+            } catch (Exception e) {
+                error = "Droid-ify konnte nicht heruntergeladen werden – keine Internetverbindung?";
+            }
+            final String err = error;
+            runOnUiThread(() -> {
+                droidifyDownloading = false;
+                toast(err != null ? err : "Bitte die Installation von Droid-ify bestätigen.");
+            });
+        }).start();
     }
 
     private static final int MATCH = ViewGroup.LayoutParams.MATCH_PARENT;
@@ -223,6 +281,7 @@ public class MainActivity extends Activity {
         if (isInstalled(GALAXY_STORE_PKG)) {
             m.getMenu().add(0, 5, 0, "Galaxy Store: Sprung zu den Updates einstellen");
         }
+        if (!isInstalled(DROIDIFY_PKG)) m.getMenu().add(0, 7, 0, "Droid-ify installieren");
         m.getMenu().add(0, 6, 0, "Hinweis");
         m.setOnMenuItemClickListener(item -> {
             switch (item.getItemId()) {
@@ -231,6 +290,7 @@ public class MainActivity extends Activity {
                 case 3: toast("Wird neu geprüft …"); startStoreCheck(true); break;
                 case 4: startSelfCheck(true); break;
                 case 5: chooseGalaxyStoreMethod(); break;
+                case 7: installDroidify(); break;
                 case 6:
                     new android.app.AlertDialog.Builder(this).setTitle("Hinweis")
                             .setMessage(getString(R.string.note)).setPositiveButton("OK", null).show();
