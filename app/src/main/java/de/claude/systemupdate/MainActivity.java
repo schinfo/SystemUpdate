@@ -180,10 +180,22 @@ public class MainActivity extends Activity {
         droidifyAskedThisLaunch = true;
         new android.app.AlertDialog.Builder(this)
                 .setTitle("Droid-ify wird benötigt")
-                .setMessage("Für die Updates von freien Apps aus F-Droid-Quellen nutzt System Update "
-                        + "die App Droid-ify. Sie ist auf diesem Gerät noch nicht installiert.\n\n"
-                        + "Soll ich Droid-ify jetzt von f-droid.org herunterladen und installieren? "
-                        + "Android fragt dich danach noch, ob du die Installation genehmigst.")
+                .setMessage("Was ist Droid-ify?\n"
+                        + "Droid-ify ist ein kostenloser App-Store für freie Apps, ähnlich wie der "
+                        + "Google Play Store. Er holt seine Apps aus F-Droid und anderen "
+                        + "Open-Source-Quellen.\n\n"
+                        + "Was du davon hast:\n"
+                        + "• Quelloffene Apps, deren Programmcode jeder prüfen kann\n"
+                        + "• Keine Werbung und meist keine Datensammelei (Tracking)\n"
+                        + "• Kein Google-Konto nötig\n"
+                        + "• Apps, die es im Play Store gar nicht gibt\n"
+                        + "• Updates für all diese Apps an einer Stelle\n\n"
+                        + "Warum System Update es braucht:\n"
+                        + "Die Ampel auf der Kachel Droid-ify zeigt dir, wenn es für deine freien "
+                        + "Apps Updates gibt, und ein Tipp bringt dich direkt dorthin.\n\n"
+                        + "Droid-ify ist auf diesem Gerät noch nicht installiert. Soll ich es jetzt "
+                        + "von f-droid.org herunterladen und installieren? Android fragt dich danach "
+                        + "noch, ob du die Installation genehmigst.")
                 .setPositiveButton("Installieren", (d, w) -> installDroidify())
                 .setNegativeButton("Später", null)
                 .setNeutralButton("Nicht mehr fragen", (d, w) -> {

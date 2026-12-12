@@ -80,6 +80,16 @@ Ziel der Oberfläche: **alles auf einer Seite, ohne Scrollen**. Die App baut ihr
 
 Für die Updates freier Apps aus F-Droid-Quellen nutzt System Update die App **Droid-ify** (`com.looker.droidify`).
 
+**Was ist Droid-ify?** Ein kostenloser App-Store für freie Apps, ähnlich wie der Google Play Store. Er holt seine Apps aus F-Droid und anderen Open-Source-Quellen. Was man davon hat:
+
+- quelloffene Apps, deren Programmcode jeder prüfen kann
+- keine Werbung und meist keine Datensammelei (Tracking)
+- kein Google-Konto nötig
+- Apps, die es im Play Store gar nicht gibt
+- Updates für all diese Apps an einer Stelle
+
+**Warum System Update es braucht:** Die Kachel Droid-ify zeigt per Ampel, ob es für die freien Apps Updates gibt, und ein Tipp öffnet direkt die Update-Ansicht von Droid-ify. Genau diese Erklärung steht auch im Hinweis, den die App anzeigt.
+
 - **Beim Start** prüft die App, ob Droid-ify oder ein anderer F-Droid-Client (F-Droid, F-Droid Basic) installiert ist.
 - **Fehlt er,** erscheint der Hinweis „Droid-ify wird benötigt“ mit drei Möglichkeiten:
   - **Installieren:** Die App lädt die aktuelle Droid-ify-Version herunter und übergibt sie dem Android-Installer. Android fragt dann nach deiner Genehmigung, beim ersten Mal auch, ob System Update Apps installieren darf.
@@ -173,7 +183,7 @@ Es werden keine persönlichen Daten gesendet, nur Paketnamen, Versionsnummern, G
 
 | Version | Datum | Änderungen |
 |---|---|---|
-| 1.10 *(Test)* | 12.12.2026 | Beim Start prüfen, ob Droid-ify installiert ist, und anbieten, es nachzuinstallieren (auch über das Menü) |
+| 1.10 *(Test)* | 12.12.2026 | Beim Start prüfen, ob Droid-ify installiert ist, und anbieten, es nachzuinstallieren (auch über das Menü), mit Erklärung, was Droid-ify ist und wozu es dient |
 | 1.9 | 12.12.2026 | Neue kompakte Oberfläche ohne Scrollen: Kacheln in 2 Spalten (Handy) bzw. 4 Spalten (Tablet), Geräteinfos nur noch per Kachel/Menü, Extras im Menü ⋮, Knopf „Details“ heißt jetzt „App Info“, einheitliche Symbole, kurze Beschreibung auf jeder Kachel, Ampel auch für System-Update und Play-Systemupdate, auf dem Tablet alles ca. 1,4-fach vergrößert. Getestet auf Galaxy S24 FE und Galaxy Tab S10 FE |
 | 1.8 | 11.12.2026 | Ampel für Google Play-Dienste und WebView, Selbst-Update über GitHub (Aktualisieren/Überspringen), Programmversion im Kopf |
 | 1.7 | 09.12.2026 | Versionen numerisch vergleichen, keine falschen Droid-ify-Updates mehr wegen ABI-Versionsnummern |
