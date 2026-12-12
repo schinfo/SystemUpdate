@@ -41,7 +41,7 @@ Jede Kachel ist gleich aufgebaut: Symbol, Name, Version, eine kurze Beschreibung
 
 ## Bedienung
 
-- **Alles auf einer Seite:** Die Kacheln teilen sich die freie Bildschirmhöhe. Auf dem Handy stehen sie in 2 Spalten, auf dem Tablet (Breite ab 700 dp) in 4 Spalten. Nur wenn die Kacheln zu klein würden (z. B. bei sehr großer Systemschrift), lässt sich die Seite scrollen.
+- **Alles auf einer Seite:** Die Kacheln teilen sich die freie Bildschirmhöhe. Auf dem Handy stehen sie in 2 Spalten, auf dem Tablet (Breite ab 700 dp) in 4 Spalten. Auf dem Tablet werden Schrift, Symbole und Abstände passend zur Bildschirmhöhe vergrößert (Tab S10 FE quer: etwa 1,4-fach), damit die großen Kacheln gut gefüllt sind. Nur wenn die Kacheln zu klein würden (z. B. bei sehr großer Systemschrift), lässt sich die Seite scrollen.
 - **Kachel antippen:** zur Update-Seite springen.
 - **Ampel auf einer Kachel antippen:** ausführlicher Stand, bei den Stores mit der Liste der Apps, die ein Update haben. Mit „Neu prüfen“ wird sofort neu abgefragt.
 - **⟳ oben rechts:** alle Ampeln neu prüfen.

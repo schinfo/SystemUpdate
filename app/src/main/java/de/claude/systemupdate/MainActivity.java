@@ -121,6 +121,8 @@ public class MainActivity extends Activity {
 
         statusViews.clear();
         wide = getResources().getConfiguration().screenWidthDp >= 700;
+        zoom = wide ? Math.max(1f, Math.min(1.45f,
+                getResources().getConfiguration().screenHeightDp / 640f)) : 1f;
         root.removeAllViews();
 
         ScrollView scroll = new ScrollView(this);
@@ -191,7 +193,7 @@ public class MainActivity extends Activity {
         TextView b = new TextView(this);
         b.setText(symbol);
         b.setContentDescription(description);
-        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, (22) * zoom);
         b.setTextColor(getColor(R.color.text));
         b.setGravity(Gravity.CENTER);
         TypedValue tv = new TypedValue();
@@ -205,7 +207,7 @@ public class MainActivity extends Activity {
     private TextView text(String s, int sp, int colorRes, boolean bold) {
         TextView t = new TextView(this);
         t.setText(s);
-        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, (sp) * zoom);
         t.setTextColor(getColor(colorRes));
         if (bold) t.setTypeface(Typeface.DEFAULT_BOLD);
         return t;
@@ -327,7 +329,7 @@ public class MainActivity extends Activity {
     private TextView pillButton(String label, int bg, int fg) {
         TextView b = new TextView(this);
         b.setText(label);
-        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, (13) * zoom);
         b.setTypeface(Typeface.DEFAULT_BOLD);
         b.setTextColor(fg);
         b.setPadding(dp(12), dp(8), dp(12), dp(8));
@@ -520,15 +522,15 @@ public class MainActivity extends Activity {
 
         TextView t = new TextView(this);
         t.setText(title);
-        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, wide ? 20 : 18);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, (wide ? 20 : 18) * zoom);
         t.setTypeface(Typeface.DEFAULT_BOLD);
         TextView s = new TextView(this);
         s.setText(text);
-        s.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        s.setTextSize(TypedValue.COMPLEX_UNIT_SP, (13) * zoom);
         TextView v = new TextView(this);
         v.setText(capitalize(Build.MANUFACTURER) + " " + Build.MODEL
                 + "  ·  Android " + Build.VERSION.RELEASE);
-        v.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        v.setTextSize(TypedValue.COMPLEX_UNIT_SP, (12) * zoom);
         v.setAlpha(0.9f);
         v.setPadding(0, dp(4), 0, 0);
         for (TextView x : new TextView[]{t, s, v}) {
@@ -683,7 +685,7 @@ public class MainActivity extends Activity {
         if (t.infoPkg != null) {
             TextView info = new TextView(this);
             info.setText("App Info");
-            info.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            info.setTextSize(TypedValue.COMPLEX_UNIT_SP, (12) * zoom);
             info.setTextColor(getColor(R.color.accent));
             info.setPadding(dp(10), dp(6), dp(10), dp(6));
             GradientDrawable chip = new GradientDrawable();
@@ -720,7 +722,7 @@ public class MainActivity extends Activity {
 
         // Leiste unten
         TextView pill = new TextView(this);
-        pill.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        pill.setTextSize(TypedValue.COMPLEX_UNIT_SP, (12) * zoom);
         pill.setTypeface(Typeface.DEFAULT_BOLD);
         pill.setMaxLines(1);
         pill.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -1217,8 +1219,14 @@ public class MainActivity extends Activity {
         return s.substring(0, 1).toUpperCase(Locale.ROOT) + s.substring(1);
     }
 
+    /**
+     * Vergrößerung für große Bildschirme: Auf dem Tablet werden Schrift, Symbole und Abstände
+     * passend zur Bildschirmhöhe hochskaliert (Handy: 1, Tab S10 FE quer: ca. 1,4).
+     */
+    private float zoom = 1f;
+
     private int dp(int v) {
-        return Math.round(v * getResources().getDisplayMetrics().density);
+        return Math.round(v * getResources().getDisplayMetrics().density * zoom);
     }
 
     private void toast(String msg) {
