@@ -2,7 +2,11 @@
 
 Eine kleine Android-App, die auf einen Blick zeigt, wie aktuell das Gerät und seine wichtigsten Komponenten sind. Mit einem Tipp bringt sie dich direkt zur passenden Update-Seite.
 
-Entwickelt für das **Samsung Galaxy S24 FE** (Hochformat) und das **Galaxy Tab S10 FE** (Querformat). Sie läuft aber auf jedem Gerät ab Android 8.
+Entwickelt und angepasst für das **Samsung Galaxy S24 FE** (Hochformat) und das **Samsung Galaxy Tab S10 FE** (Querformat). Sie läuft aber auf jedem Android-Gerät ab Android 8 (siehe [Geräte und Bildschirmanpassung](#geräte-und-bildschirmanpassung)).
+
+| Galaxy S24 FE (Hochformat) | Galaxy Tab S10 FE (Querformat) |
+|---|---|
+| <img src="docs/screenshot-s24fe.jpg" width="260" alt="System Update auf dem Galaxy S24 FE"> | <img src="docs/screenshot-tab-s10fe.jpg" width="560" alt="System Update auf dem Galaxy Tab S10 FE"> |
 
 > **Wichtig:** Die App installiert keine System- oder App-Updates selbst. Das dürfen nur der Hersteller bzw. die App-Stores. Sie zeigt den Stand an, warnt per Ampel und öffnet die richtige Seite. Nur sich selbst kann sie aktualisieren (siehe „Selbst-Update“).
 
@@ -11,15 +15,16 @@ Entwickelt für das **Samsung Galaxy S24 FE** (Hochformat) und das **Galaxy Tab 
 ## Inhalt
 
 1. [Was die App kann](#was-die-app-kann)
-2. [Bedienung](#bedienung)
-3. [Wie die Ampeln entscheiden](#wie-die-ampeln-entscheiden)
-4. [Installieren und Aktualisieren](#installieren-und-aktualisieren)
-5. [Wie die APK gebaut wird (GitHub Actions)](#wie-die-apk-gebaut-wird-github-actions)
-6. [Hauptversion und Testversionen](#hauptversion-und-testversionen)
-7. [Aufbau des Quellcodes](#aufbau-des-quellcodes)
-8. [Externe Dienste, die abgefragt werden](#externe-dienste-die-abgefragt-werden)
-9. [Bekannte Grenzen](#bekannte-grenzen)
-10. [Versionsgeschichte](#versionsgeschichte)
+2. [Geräte und Bildschirmanpassung](#geräte-und-bildschirmanpassung)
+3. [Bedienung](#bedienung)
+4. [Wie die Ampeln entscheiden](#wie-die-ampeln-entscheiden)
+5. [Installieren und Aktualisieren](#installieren-und-aktualisieren)
+6. [Wie die APK gebaut wird (GitHub Actions)](#wie-die-apk-gebaut-wird-github-actions)
+7. [Hauptversion und Testversionen](#hauptversion-und-testversionen)
+8. [Aufbau des Quellcodes](#aufbau-des-quellcodes)
+9. [Externe Dienste, die abgefragt werden](#externe-dienste-die-abgefragt-werden)
+10. [Bekannte Grenzen](#bekannte-grenzen)
+11. [Versionsgeschichte](#versionsgeschichte)
 
 ---
 
@@ -38,6 +43,28 @@ Entwickelt für das **Samsung Galaxy S24 FE** (Hochformat) und das **Galaxy Tab 
 | **Geräteinfos** | Hersteller und Modell | Fenster mit allen Gerätedaten (teilen möglich) | – (Leiste „Anzeigen“) |
 
 Jede Kachel ist gleich aufgebaut: Symbol, Name, Version, eine kurze Beschreibung und unten eine Leiste (Ampel oder Hinweis). Auf jeder Kachel einer App gibt es oben rechts den Knopf **„App Info“**. Er öffnet die App-Info-Seite in den Android-Einstellungen (Speicher, Berechtigungen, Updates deinstallieren …).
+
+## Geräte und Bildschirmanpassung
+
+Ziel der Oberfläche: **alles auf einer Seite, ohne Scrollen**. Die App baut ihre Oberfläche im Code auf und richtet sich nach der Bildschirmbreite.
+
+| | Galaxy S24 FE | Galaxy Tab S10 FE |
+|---|---|---|
+| Modellnummer (getestet) | SM-S721B | SM-X526B |
+| Bildschirm | 6,7 Zoll, 2340 × 1080 Pixel, 385 ppi | 10,9 Zoll, 2304 × 1440 Pixel, 249 ppi |
+| Ausrichtung | Hochformat | Querformat (Hochformat geht auch) |
+| Layout | Kacheln in **2 Spalten** (4 Reihen) | Kacheln in **4 Spalten** (2 Reihen) |
+| Vergrößerung | 1-fach (Originalgröße) | ca. **1,4-fach**: Schrift, Symbole und Abstände passend zur Bildschirmhöhe |
+| Getestet mit | Version 1.9, Android 17, dunkles Design | Version 1.9, Android 17, dunkles Design |
+
+**So entscheidet die App (`render()` in `MainActivity.java`):**
+
+- **Schmal (unter 700 dp Breite) = Handy:** 2 Spalten, keine Vergrößerung. Auf dem S24 FE hat jede Kachel nur etwa 157 dp Höhe. Deshalb ist die Beschreibung einzeilig, das Symbol 36 dp groß und die Innenabstände sind knapp.
+- **Breit (ab 700 dp Breite) = Tablet:** 4 Spalten. Zusätzlich wird alles mit dem Faktor `Bildschirmhöhe in dp ÷ 640` vergrößert, mindestens 1-fach und höchstens 1,45-fach (Variable `zoom`). Die Beschreibung darf zweizeilig sein.
+- **Die Kacheln teilen sich die freie Höhe gleichmäßig.** Andere Geräte bekommen dadurch automatisch eine passende Aufteilung. Wird es zu eng, etwa bei sehr großer Systemschrift oder einem kleinen Handy, lässt sich die Seite scrollen, statt dass etwas abgeschnitten wird.
+- Hell- und Dunkelmodus folgen der Systemeinstellung (Farben in `res/values` bzw. `res/values-night`).
+
+**Für ein anderes Gerät anpassen:** Die Grenze zwischen Handy und Tablet steht in `render()` (`screenWidthDp >= 700`), die Vergrößerung direkt darunter (`zoom`), die Kachelgrößen in `makeTile()` und die Spaltenzahl in `makeTileGrid()` (`cols`).
 
 ## Bedienung
 
@@ -87,6 +114,7 @@ Wer einen PC hat, kann den Ordner auch in Android Studio öffnen und mit **Build
 ## Aufbau des Quellcodes
 
 ```
+docs/                          Screenshots für diese README
 app/src/main/
 ├── AndroidManifest.xml        Berechtigungen (Internet, Paketliste, Installieren) und sichtbare Pakete
 ├── java/de/claude/systemupdate/
@@ -130,7 +158,7 @@ Es werden keine persönlichen Daten gesendet, nur Paketnamen, Versionsnummern, G
 
 | Version | Datum | Änderungen |
 |---|---|---|
-| 1.9 *(Test)* | 12.12.2026 | Neue kompakte Oberfläche ohne Scrollen: Kacheln in 2 Spalten (Handy) bzw. 4 Spalten (Tablet), Geräteinfos nur noch per Kachel/Menü, Extras im Menü ⋮, Knopf „Details“ heißt jetzt „App Info“, einheitliche Symbole, kurze Beschreibung auf jeder Kachel, Ampel auch für System-Update und Play-Systemupdate |
+| 1.9 | 12.12.2026 | Neue kompakte Oberfläche ohne Scrollen: Kacheln in 2 Spalten (Handy) bzw. 4 Spalten (Tablet), Geräteinfos nur noch per Kachel/Menü, Extras im Menü ⋮, Knopf „Details“ heißt jetzt „App Info“, einheitliche Symbole, kurze Beschreibung auf jeder Kachel, Ampel auch für System-Update und Play-Systemupdate, auf dem Tablet alles ca. 1,4-fach vergrößert. Getestet auf Galaxy S24 FE und Galaxy Tab S10 FE |
 | 1.8 | 11.12.2026 | Ampel für Google Play-Dienste und WebView, Selbst-Update über GitHub (Aktualisieren/Überspringen), Programmversion im Kopf |
 | 1.7 | 09.12.2026 | Versionen numerisch vergleichen, keine falschen Droid-ify-Updates mehr wegen ABI-Versionsnummern |
 | 1.6 | 09.12.2026 | Ampel für App-Updates in Galaxy Store und Droid-ify |
