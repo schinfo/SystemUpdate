@@ -545,51 +545,91 @@ public class MainActivity extends Activity {
     private static final String GMS_PKG = "com.google.android.gms";
     private static final String PLAY_STORE_PKG = "com.android.vending";
 
-    /** Eine Kachel: Symbol, Name, Version, optional Ampel und „App Info“. */
+    /**
+     * Eine Kachel: Symbol, Name, Version, kurze Beschreibung, unten eine Leiste und optional
+     * „App Info“. Die Leiste ist entweder eine Online-Ampel (statusKey), eine feste Ampel
+     * (fixedLevel, z. B. Alter des Sicherheitspatches) oder ein neutraler Hinweis „Öffnen“.
+     */
     private static final class Tile {
-        final String symbol, title, subtitle, statusKey, infoPkg;
-        final int color;
+        final int icon, color;
+        final String title, subtitle, desc, statusKey, infoPkg;
         final View.OnClickListener click;
+        String fixedLevel;   // "ok" / "warn" / "bad" / null
+        String fixedText;    // Text der festen Leiste
 
-        Tile(String symbol, int color, String title, String subtitle, String statusKey,
+        Tile(int icon, int color, String title, String subtitle, String desc, String statusKey,
              String infoPkg, View.OnClickListener click) {
-            this.symbol = symbol;
+            this.icon = icon;
             this.color = color;
             this.title = title;
             this.subtitle = subtitle;
+            this.desc = desc;
             this.statusKey = statusKey;
             this.infoPkg = infoPkg;
             this.click = click;
         }
+
+        Tile fixed(String level, String text) {
+            fixedLevel = level;
+            fixedText = text;
+            return this;
+        }
+    }
+
+    /** Ampel nach Alter in Tagen: bis 60 grün, bis 120 gelb, älter rot. */
+    private static String levelForAge(long days) {
+        return days < 0 ? null : days <= 60 ? "ok" : days <= 120 ? "warn" : "bad";
+    }
+
+    private static String textForAge(long days) {
+        if (days < 0) return "Stand unbekannt";
+        String age = days == 0 ? "heute" : days == 1 ? "vor 1 Tag" : "vor " + days + " Tagen";
+        return (days <= 60 ? "Aktuell" : days <= 120 ? "Bald fällig" : "Veraltet") + " · " + age;
+    }
+
+    private static long ageDays(Date d) {
+        return d == null ? -1
+                : TimeUnit.MILLISECONDS.toDays(System.currentTimeMillis() - d.getTime());
     }
 
     private View makeTileGrid(String webViewPkg) {
         List<Tile> tiles = new ArrayList<>();
         Date patch = parseDate(Build.VERSION.SECURITY_PATCH);
-        tiles.add(new Tile("↻", 0xFF1E8E3E, "System-Update",
+        Date module = getPlaySystemUpdateDate();
+
+        tiles.add(new Tile(R.drawable.ic_t_system, 0xFF1E8E3E, "System-Update",
                 patch != null ? "Patch " + shortDate(patch) : "Software-Update",
-                null, null, v -> openSystemUpdate()));
-        tiles.add(new Tile("▣", 0xFF00897B, "Play-Systemupdate",
-                getPlaySystemUpdateVersion(), null, null, v -> openPlaySystemUpdate()));
-        tiles.add(new Tile("▶", 0xFF01875F, "Play Store", "App-Updates",
-                null, PLAY_STORE_PKG, v -> openPlayStoreUpdates()));
-        tiles.add(new Tile("✦", 0xFF00ACC1, "Play-Dienste", shortVersion(getAppVersion(GMS_PKG)),
+                "Android-Update des Herstellers", null, null, v -> openSystemUpdate())
+                .fixed(levelForAge(ageDays(patch)), textForAge(ageDays(patch))));
+        tiles.add(new Tile(R.drawable.ic_t_shield, 0xFF00897B, "Play-Systemupdate",
+                getPlaySystemUpdateVersion(), "Systemkomponenten von Google",
+                null, null, v -> openPlaySystemUpdate())
+                .fixed(levelForAge(ageDays(module)), textForAge(ageDays(module))));
+        tiles.add(new Tile(R.drawable.ic_t_play, 0xFF01875F, "Play Store", "App-Updates",
+                "Apps aus dem Google Play Store", null, PLAY_STORE_PKG,
+                v -> openPlayStoreUpdates())
+                .fixed(null, "Updates öffnen ›"));
+        tiles.add(new Tile(R.drawable.ic_t_puzzle, 0xFF00ACC1, "Play-Dienste",
+                shortVersion(getAppVersion(GMS_PKG)), "Google-Dienste für alle Apps",
                 GMS_PKG, GMS_PKG, v -> openStorePage(GMS_PKG)));
-        tiles.add(new Tile("◎", 0xFF5C6BC0, "WebView", shortVersion(getAppVersion(webViewPkg)),
+        tiles.add(new Tile(R.drawable.ic_t_globe, 0xFF5C6BC0, "WebView",
+                shortVersion(getAppVersion(webViewPkg)), "Zeigt Webseiten in Apps an",
                 webViewPkg, webViewPkg, v -> openStorePage(webViewPkg)));
         if (isInstalled(GALAXY_STORE_PKG)) {
-            tiles.add(new Tile("◆", 0xFFE8407A, "Galaxy Store",
-                    shortVersion(getAppVersion(GALAXY_STORE_PKG)),
+            tiles.add(new Tile(R.drawable.ic_t_bag, 0xFFE8407A, "Galaxy Store",
+                    shortVersion(getAppVersion(GALAXY_STORE_PKG)), "Samsung-Apps und -Dienste",
                     GALAXY_STORE_PKG, GALAXY_STORE_PKG, v -> openGalaxyStoreUpdates()));
         }
         for (String fdroid : FDROID_PKGS) {
             if (!isInstalled(fdroid)) continue;
-            tiles.add(new Tile("◈", 0xFF1976D2, getAppLabel(fdroid),
-                    shortVersion(getAppVersion(fdroid)), fdroid, fdroid,
-                    v -> openFDroidUpdates(fdroid)));
+            tiles.add(new Tile(R.drawable.ic_t_android, 0xFF1976D2, getAppLabel(fdroid),
+                    shortVersion(getAppVersion(fdroid)), "Freie Apps aus F-Droid-Quellen",
+                    fdroid, fdroid, v -> openFDroidUpdates(fdroid)));
         }
-        tiles.add(new Tile("≡", 0xFF757575, "Geräteinfos", "Alle Details anzeigen",
-                null, null, v -> showDeviceInfo()));
+        tiles.add(new Tile(R.drawable.ic_t_info, 0xFF757575, "Geräteinfos",
+                capitalize(Build.MANUFACTURER) + " " + Build.MODEL, "Hardware, Software, Versionen",
+                null, null, v -> showDeviceInfo())
+                .fixed(null, "Anzeigen ›"));
 
         int cols = wide ? 4 : 2;
         int gap = dp(wide ? 12 : 8);
@@ -615,8 +655,8 @@ public class MainActivity extends Activity {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setBackgroundResource(R.drawable.card_bg);
-        card.setPadding(dp(12), dp(12), dp(12), dp(12));
-        card.setMinimumHeight(dp(wide ? 130 : 118));
+        // Handy: jede Kachel hat nur ca. 157 dp Höhe – deshalb knapp bemessen
+        card.setPadding(dp(14), dp(12), dp(14), dp(10));
         card.setClickable(true);
         card.setFocusable(true);
         TypedValue ripple = new TypedValue();
@@ -625,26 +665,27 @@ public class MainActivity extends Activity {
         card.setOnClickListener(t.click);
         card.setContentDescription(t.title + ", nach Updates suchen");
 
+        // Kopf: Symbol links, „App Info“ rechts
         LinearLayout top = new LinearLayout(this);
         top.setOrientation(LinearLayout.HORIZONTAL);
         top.setGravity(Gravity.CENTER_VERTICAL);
-        TextView icon = new TextView(this);
-        icon.setText(t.symbol);
-        icon.setTextColor(0xFFFFFFFF);
-        icon.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
-        icon.setGravity(Gravity.CENTER);
+        android.widget.ImageView icon = new android.widget.ImageView(this);
+        icon.setImageResource(t.icon);
+        icon.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+        int ip = dp(wide ? 9 : 8);
+        icon.setPadding(ip, ip, ip, ip);
         GradientDrawable ib = new GradientDrawable();
         ib.setColor(t.color);
-        ib.setCornerRadius(dp(10));
+        ib.setCornerRadius(dp(12));
         icon.setBackground(ib);
-        top.addView(icon, new LinearLayout.LayoutParams(dp(34), dp(34)));
+        top.addView(icon, new LinearLayout.LayoutParams(dp(wide ? 44 : 36), dp(wide ? 44 : 36)));
         top.addView(new Space(this), new LinearLayout.LayoutParams(0, 1, 1f));
         if (t.infoPkg != null) {
             TextView info = new TextView(this);
             info.setText("App Info");
             info.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
             info.setTextColor(getColor(R.color.accent));
-            info.setPadding(dp(9), dp(5), dp(9), dp(5));
+            info.setPadding(dp(10), dp(6), dp(10), dp(6));
             GradientDrawable chip = new GradientDrawable();
             chip.setStroke(Math.max(1, dp(1)), getColor(R.color.divider));
             chip.setCornerRadius(dp(14));
@@ -655,33 +696,65 @@ public class MainActivity extends Activity {
         }
         card.addView(top);
 
-        TextView title = text(t.title, 15, R.color.text, true);
-        title.setMaxLines(2);
+        TextView title = text(t.title, wide ? 18 : 16, R.color.text, true);
+        title.setMaxLines(1);
         title.setEllipsize(android.text.TextUtils.TruncateAt.END);
         title.setPadding(0, dp(8), 0, 0);
         card.addView(title);
 
-        TextView sub = text(t.subtitle, 12, R.color.text_muted, false);
+        TextView sub = text(t.subtitle, wide ? 14 : 13, R.color.text, false);
+        sub.setIncludeFontPadding(false);
+        sub.setAlpha(0.85f);
         sub.setMaxLines(1);
         sub.setEllipsize(android.text.TextUtils.TruncateAt.END);
         card.addView(sub);
 
+        TextView desc = text(t.desc, wide ? 13 : 12, R.color.text_muted, false);
+        desc.setIncludeFontPadding(false);
+        desc.setMaxLines(wide ? 2 : 1);
+        desc.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        desc.setPadding(0, dp(4), 0, 0);
+        card.addView(desc);
+
         card.addView(new Space(this), new LinearLayout.LayoutParams(MATCH, 0, 1f));
 
+        // Leiste unten
+        TextView pill = new TextView(this);
+        pill.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        pill.setTypeface(Typeface.DEFAULT_BOLD);
+        pill.setMaxLines(1);
+        pill.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        pill.setPadding(dp(10), dp(5), dp(10), dp(5));
+        card.addView(pill, lp(MATCH, WRAP, 0, dp(6)));
         if (t.statusKey != null) {
-            TextView pill = new TextView(this);
-            pill.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-            pill.setTypeface(Typeface.DEFAULT_BOLD);
-            pill.setMaxLines(1);
-            pill.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            pill.setPadding(dp(8), dp(5), dp(8), dp(5));
             final String key = t.statusKey;
             final String name = t.title;
             pill.setOnClickListener(v -> showStatusDetails(key, name));
-            card.addView(pill, lp(MATCH, WRAP, 0, dp(6)));
             statusViews.put(key, pill);
+        } else {
+            styleFixedPill(pill, t.fixedLevel, t.fixedText);
         }
         return card;
+    }
+
+    /** Feste Leiste: farbig wie eine Ampel oder neutral (Hinweis zum Antippen). */
+    private void styleFixedPill(TextView pill, String level, String label) {
+        boolean night = (getResources().getConfiguration().uiMode
+                & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+        GradientDrawable bg = new GradientDrawable();
+        bg.setCornerRadius(dp(10));
+        if (level == null) {
+            bg.setColor(getColor(R.color.divider));
+            pill.setTextColor(getColor(R.color.text));
+            pill.setText(label);
+        } else {
+            bg.setColor(getColor("ok".equals(level) ? R.color.ok
+                    : "warn".equals(level) ? R.color.warn : R.color.bad));
+            pill.setTextColor(night ? 0xFF111315 : 0xFFFFFFFF);
+            pill.setText("● " + label);
+        }
+        pill.setBackground(bg);
     }
 
     private static String shortVersion(String v) {
@@ -1091,6 +1164,21 @@ public class MainActivity extends Activity {
             }
         }
         return "Nicht verfügbar";
+    }
+
+    /** Datum des Google Play-Systemupdates (oder null, wenn nicht lesbar). */
+    private Date getPlaySystemUpdateDate() {
+        String[] pkgs = {"com.google.android.modulemetadata", "com.android.modulemetadata"};
+        for (String p : pkgs) {
+            try {
+                String vn = getPackageManager().getPackageInfo(p, 0).versionName;
+                Date d = parseDate(vn);
+                if (d == null) d = parseDate(vn, "yyyy-MM");
+                if (d != null) return d;
+            } catch (PackageManager.NameNotFoundException ignored) {
+            }
+        }
+        return null;
     }
 
     private static Date parseDate(String s) {

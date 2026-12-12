@@ -28,16 +28,16 @@ Entwickelt für das **Samsung Galaxy S24 FE** (Hochformat) und das **Galaxy Tab 
 | Kachel | Zeigt | Antippen öffnet | Ampel |
 |---|---|---|---|
 | **Große Ampel oben** | Alter des Android-Sicherheitspatches | System-Update-Seite | grün ≤ 60 Tage, gelb ≤ 120 Tage, rot älter |
-| **System-Update** | Datum des Sicherheitspatches | Software-Update des Herstellers | – |
-| **Play-Systemupdate** | Stand des Google Play-Systemupdates | die Seite in den Einstellungen | – |
-| **Play Store** | – | „Apps verwalten“ mit den App-Updates | – (technisch nicht möglich, siehe unten) |
+| **System-Update** | Datum des Sicherheitspatches | Software-Update des Herstellers | ja: Alter des Patches (wie oben) |
+| **Play-Systemupdate** | Stand des Google Play-Systemupdates | die Seite in den Einstellungen | ja: Alter des Stands, grün ≤ 60, gelb ≤ 120 Tage, rot älter |
+| **Play Store** | – | „Apps verwalten“ mit den App-Updates | – (technisch nicht möglich, siehe unten), Leiste „Updates öffnen“ |
 | **Play-Dienste** | Version der Google Play-Dienste | Play-Store-Seite der Play-Dienste | ja |
 | **WebView** | Version von Android System WebView | Play-Store-Seite der WebView | ja |
 | **Galaxy Store** *(nur Samsung)* | Version | direkt die Update-Liste im Galaxy Store | ja: Anzahl der App-Updates |
 | **Droid-ify / F-Droid** *(wenn installiert)* | Version | direkt die Update-Ansicht | ja: Anzahl der App-Updates |
-| **Geräteinfos** | – | Fenster mit allen Gerätedaten (teilen möglich) | – |
+| **Geräteinfos** | Hersteller und Modell | Fenster mit allen Gerätedaten (teilen möglich) | – (Leiste „Anzeigen“) |
 
-Auf jeder Kachel einer App gibt es oben rechts den Knopf **„App Info“**. Er öffnet die App-Info-Seite in den Android-Einstellungen (Speicher, Berechtigungen, Updates deinstallieren …).
+Jede Kachel ist gleich aufgebaut: Symbol, Name, Version, eine kurze Beschreibung und unten eine Leiste (Ampel oder Hinweis). Auf jeder Kachel einer App gibt es oben rechts den Knopf **„App Info“**. Er öffnet die App-Info-Seite in den Android-Einstellungen (Speicher, Berechtigungen, Updates deinstallieren …).
 
 ## Bedienung
 
@@ -130,7 +130,7 @@ Es werden keine persönlichen Daten gesendet, nur Paketnamen, Versionsnummern, G
 
 | Version | Datum | Änderungen |
 |---|---|---|
-| 1.9 *(Test)* | 12.12.2026 | Neue kompakte Oberfläche ohne Scrollen: Kacheln in 2 Spalten (Handy) bzw. 4 Spalten (Tablet), Geräteinfos nur noch per Kachel/Menü, Extras im Menü ⋮, Knopf „Details“ heißt jetzt „App Info“ |
+| 1.9 *(Test)* | 12.12.2026 | Neue kompakte Oberfläche ohne Scrollen: Kacheln in 2 Spalten (Handy) bzw. 4 Spalten (Tablet), Geräteinfos nur noch per Kachel/Menü, Extras im Menü ⋮, Knopf „Details“ heißt jetzt „App Info“, einheitliche Symbole, kurze Beschreibung auf jeder Kachel, Ampel auch für System-Update und Play-Systemupdate |
 | 1.8 | 11.12.2026 | Ampel für Google Play-Dienste und WebView, Selbst-Update über GitHub (Aktualisieren/Überspringen), Programmversion im Kopf |
 | 1.7 | 09.12.2026 | Versionen numerisch vergleichen, keine falschen Droid-ify-Updates mehr wegen ABI-Versionsnummern |
 | 1.6 | 09.12.2026 | Ampel für App-Updates in Galaxy Store und Droid-ify |
