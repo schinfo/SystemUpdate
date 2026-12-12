@@ -76,6 +76,9 @@ final class UpdateChecker {
             }
         }
         for (PackageInfo p : installed) {
+            // Deaktivierte oder für diesen Benutzer entfernte Apps (z. B. mit Canta, ADB oder in
+            // den Einstellungen „Deaktivieren“) überspringen – deren Updates will man nicht sehen.
+            if (!isActive(pm, p)) continue;
             String inst = installer(pm, p.packageName);
             boolean system = p.applicationInfo != null
                     && (p.applicationInfo.flags & ApplicationInfo.FLAG_SYSTEM) != 0;
@@ -372,6 +375,26 @@ final class UpdateChecker {
         } catch (PackageManager.NameNotFoundException e) {
             return false;
         }
+    }
+
+    /**
+     * Ist die App für diesen Benutzer installiert und eingeschaltet? Nein bei: deaktiviert
+     * (Einstellungen, ADB, Canta) oder nur noch als Systemdatei vorhanden, aber für den Benutzer
+     * entfernt („pm uninstall --user 0“, wie Canta es macht).
+     */
+    private static boolean isActive(PackageManager pm, PackageInfo p) {
+        ApplicationInfo ai = p.applicationInfo;
+        if (ai == null) return false;
+        if ((ai.flags & ApplicationInfo.FLAG_INSTALLED) == 0) return false;
+        if (!ai.enabled) return false;
+        try {
+            int st = pm.getApplicationEnabledSetting(p.packageName);
+            if (st == PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+                    || st == PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER
+                    || st == PackageManager.COMPONENT_ENABLED_STATE_DISABLED_UNTIL_USED) return false;
+        } catch (Exception ignored) {
+        }
+        return true;
     }
 
     /** Ab Android 14: App, die für die Updates eines Pakets zuständig ist (sonst null). */
