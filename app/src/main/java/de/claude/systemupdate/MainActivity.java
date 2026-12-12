@@ -46,7 +46,7 @@ public class MainActivity extends Activity {
 
     private FrameLayout root;
     private LinearLayout selfBox;
-    /** Breiter Bildschirm (Tablet quer/hoch): zwei Bereiche nebeneinander. */
+    /** Breiter Bildschirm (Tablet): Kacheln in 4 statt 2 Spalten. */
     private boolean wide;
 
     @Override
@@ -81,8 +81,8 @@ public class MainActivity extends Activity {
 
     // ------------------------------------------------------------------
     // Anzeige: alles passt auf eine Seite
-    //   Handy (schmal):  Kopf, Ampel, darunter Kacheln in 2 Spalten
-    //   Tablet (breit):  links Kopf, Ampel und Geräteinfos – rechts Kacheln in 3–4 Spalten
+    //   Kopf, große Ampel, darunter Kacheln: Handy 2 Spalten, Tablet (breit) 4 Spalten.
+    //   Geräteinfos öffnen sich nur per Kachel bzw. Menü.
     // Die Kacheln teilen sich die freie Höhe; nur wenn sie zu klein würden
     // (z. B. sehr große Schrift), lässt sich die Seite scrollen.
     // ------------------------------------------------------------------
@@ -137,38 +137,16 @@ public class MainActivity extends Activity {
         View grid = makeTileGrid(webViewPkg);
         int gap = dp(wide ? 14 : 10);
 
-        if (!wide) {
-            LinearLayout col = new LinearLayout(this);
-            col.setOrientation(LinearLayout.VERTICAL);
-            col.setPadding(dp(12), dp(4), dp(12), dp(12));
-            col.addView(header, lp(MATCH, WRAP, 0, 0));
-            col.addView(selfBox, lp(MATCH, WRAP, 0, dp(6)));
-            col.addView(status, lp(MATCH, WRAP, 0, dp(8)));
-            LinearLayout.LayoutParams g = new LinearLayout.LayoutParams(MATCH, 0, 1f);
-            g.topMargin = gap;
-            col.addView(grid, g);
-            scroll.addView(col, new FrameLayout.LayoutParams(MATCH, WRAP));
-        } else {
-            LinearLayout row = new LinearLayout(this);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            row.setPadding(dp(20), dp(8), dp(20), dp(16));
-
-            LinearLayout left = new LinearLayout(this);
-            left.setOrientation(LinearLayout.VERTICAL);
-            left.addView(header, lp(MATCH, WRAP, 0, 0));
-            left.addView(selfBox, lp(MATCH, WRAP, 0, dp(6)));
-            left.addView(status, lp(MATCH, WRAP, 0, dp(10)));
-            LinearLayout.LayoutParams ic = new LinearLayout.LayoutParams(MATCH, 0, 1f);
-            ic.topMargin = gap;
-            left.addView(makeInfoCard(), ic);
-
-            row.addView(left, new LinearLayout.LayoutParams(0, MATCH, 1f));
-            LinearLayout.LayoutParams g = new LinearLayout.LayoutParams(0, MATCH, 2f);
-            g.leftMargin = dp(18);
-            g.topMargin = dp(12);
-            row.addView(grid, g);
-            scroll.addView(row, new FrameLayout.LayoutParams(MATCH, WRAP));
-        }
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setPadding(dp(wide ? 24 : 12), dp(wide ? 8 : 4), dp(wide ? 24 : 12), dp(wide ? 16 : 12));
+        col.addView(header, lp(MATCH, WRAP, 0, 0));
+        col.addView(selfBox, lp(MATCH, WRAP, 0, dp(6)));
+        col.addView(status, lp(MATCH, WRAP, 0, dp(8)));
+        LinearLayout.LayoutParams g = new LinearLayout.LayoutParams(MATCH, 0, 1f);
+        g.topMargin = gap;
+        col.addView(grid, g);
+        scroll.addView(col, new FrameLayout.LayoutParams(MATCH, WRAP));
 
         renderSelfUpdate();
         applyStoreStatus();
@@ -236,7 +214,7 @@ public class MainActivity extends Activity {
     /** Menü oben rechts mit allem, was nicht ständig gebraucht wird. */
     private void showMenu(View anchor) {
         android.widget.PopupMenu m = new android.widget.PopupMenu(this, anchor);
-        if (!wide) m.getMenu().add(0, 1, 0, "Geräteinformationen");
+        m.getMenu().add(0, 1, 0, "Geräteinformationen");
         m.getMenu().add(0, 2, 0, "Geräteinfos teilen");
         m.getMenu().add(0, 3, 0, "Alle Ampeln neu prüfen");
         m.getMenu().add(0, 4, 0, "System Update: nach neuer Version suchen");
@@ -610,12 +588,10 @@ public class MainActivity extends Activity {
                     shortVersion(getAppVersion(fdroid)), fdroid, fdroid,
                     v -> openFDroidUpdates(fdroid)));
         }
-        if (!wide) {
-            tiles.add(new Tile("≡", 0xFF757575, "Geräteinfos", "Alle Details",
-                    null, null, v -> showDeviceInfo()));
-        }
+        tiles.add(new Tile("≡", 0xFF757575, "Geräteinfos", "Alle Details anzeigen",
+                null, null, v -> showDeviceInfo()));
 
-        int cols = wide ? (tiles.size() <= 6 ? 3 : 4) : 2;
+        int cols = wide ? 4 : 2;
         int gap = dp(wide ? 12 : 8);
         LinearLayout grid = new LinearLayout(this);
         grid.setOrientation(LinearLayout.VERTICAL);
@@ -719,7 +695,7 @@ public class MainActivity extends Activity {
     }
 
     // ------------------------------------------------------------------
-    // Geräteinformationen (Handy: Fenster über das Menü, Tablet: linke Spalte)
+    // Geräteinformationen (Fenster über die Kachel „Geräteinfos“ oder das Menü)
     // ------------------------------------------------------------------
 
     private View makeInfoList() {
@@ -729,30 +705,6 @@ public class MainActivity extends Activity {
             list.addView(makeRow(rows.get(i)[0], rows.get(i)[1], i < rows.size() - 1));
         }
         return list;
-    }
-
-    private View makeInfoCard() {
-        LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackgroundResource(R.drawable.card_bg);
-        card.setPadding(dp(16), dp(12), dp(16), dp(8));
-
-        LinearLayout head = new LinearLayout(this);
-        head.setOrientation(LinearLayout.HORIZONTAL);
-        head.setGravity(Gravity.CENTER_VERTICAL);
-        head.addView(text("Geräteinformationen", 15, R.color.text, true),
-                new LinearLayout.LayoutParams(0, WRAP, 1f));
-        TextView share = pillButton("Teilen", getColor(R.color.divider), getColor(R.color.text));
-        share.setOnClickListener(v -> shareInfo());
-        head.addView(share);
-        card.addView(head);
-
-        ScrollView sv = new ScrollView(this);
-        sv.setNestedScrollingEnabled(true);
-        sv.addView(makeInfoList());
-        card.addView(sv, lp(MATCH, 0, 0, dp(6)));
-        ((LinearLayout.LayoutParams) sv.getLayoutParams()).weight = 1f;
-        return card;
     }
 
     private void showDeviceInfo() {
