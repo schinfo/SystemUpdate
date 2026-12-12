@@ -58,8 +58,19 @@ public class MainActivity extends Activity {
         installReceiver = SelfUpdater.registerStatusReceiver(this, msg -> {
             selfDownloading = false;
             selfProgress = -1;
+            boolean wasDroidify = droidifyInstalling;
+            droidifyInstalling = false;
             toast(msg);
-            renderSelfUpdate();
+            if (wasDroidify) render(); else renderSelfUpdate();
+        }, pkg -> {
+            // Installation fertig: Kachel sofort umstellen und die Ampel der neuen App prüfen
+            if (DROIDIFY_PKG.equals(pkg) || droidifyInstalling) {
+                droidifyInstalling = false;
+                toast("Droid-ify wurde installiert.");
+                lastStoreCheck = 0;
+                render();
+                startStoreCheck(true);
+            }
         });
     }
 
@@ -119,6 +130,7 @@ public class MainActivity extends Activity {
                 ? Build.SUPPORTED_ABIS[0] : "Unbekannt"});
         rows.add(new String[]{"Laufzeit seit Neustart", formatUptime(SystemClock.elapsedRealtime())});
 
+        syncDroidifyState();
         statusViews.clear();
         wide = getResources().getConfiguration().screenWidthDp >= 700;
         zoom = wide ? Math.max(1f, Math.min(1.45f,
@@ -157,6 +169,14 @@ public class MainActivity extends Activity {
         maybeOfferDroidify();
     }
 
+    /** Falls die Erfolgsmeldung von Android verloren ging: installiert ist installiert. */
+    private void syncDroidifyState() {
+        if (droidifyInstalling && anyFDroidClientInstalled()) {
+            droidifyInstalling = false;
+            lastStoreCheck = 0;
+        }
+    }
+
     // ------------------------------------------------------------------
     // Droid-ify nachinstallieren
     //   Beim Start wird geprüft, ob Droid-ify (oder ein anderer F-Droid-Client) installiert ist.
@@ -167,7 +187,8 @@ public class MainActivity extends Activity {
     private static final String PREF_DROIDIFY_NEVER = "droidify_never_ask";
     /** Pro App-Start nur einmal fragen (nicht bei jeder Rückkehr in die App). */
     private static boolean droidifyAskedThisLaunch = false;
-    private static boolean droidifyDownloading = false;
+    /** Vom Tipp auf „Installieren“ bis Android die Installation fertig meldet (oder abbricht). */
+    private static boolean droidifyInstalling = false;
 
     private boolean anyFDroidClientInstalled() {
         for (String p : FDROID_PKGS) if (isInstalled(p)) return true;
@@ -175,7 +196,7 @@ public class MainActivity extends Activity {
     }
 
     private void maybeOfferDroidify() {
-        if (droidifyAskedThisLaunch || droidifyDownloading || anyFDroidClientInstalled()) return;
+        if (droidifyAskedThisLaunch || droidifyInstalling || anyFDroidClientInstalled()) return;
         if (getPreferences(MODE_PRIVATE).getBoolean(PREF_DROIDIFY_NEVER, false)) return;
         droidifyAskedThisLaunch = true;
         new android.app.AlertDialog.Builder(this)
@@ -206,8 +227,12 @@ public class MainActivity extends Activity {
     }
 
     private void installDroidify() {
-        if (droidifyDownloading) return;
-        droidifyDownloading = true;
+        if (droidifyInstalling) {
+            toast("Droid-ify wird bereits installiert – bitte die Abfrage von Android bestätigen.");
+            return;
+        }
+        droidifyInstalling = true;
+        render();   // Kachel zeigt jetzt „Wird installiert …“
         toast("Droid-ify wird heruntergeladen …");
         final Context app = getApplicationContext();
         new Thread(() -> {
@@ -220,8 +245,12 @@ public class MainActivity extends Activity {
             }
             final String err = error;
             runOnUiThread(() -> {
-                droidifyDownloading = false;
-                toast(err != null ? err : "Bitte die Installation von Droid-ify bestätigen.");
+                if (err != null) {
+                    droidifyInstalling = false;
+                    toast(err);
+                    render();
+                }
+                // Erfolg meldet Android später über den Installations-Empfänger (siehe onCreate)
             });
         }).start();
     }
@@ -458,11 +487,23 @@ public class MainActivity extends Activity {
     private final Map<String, TextView> statusViews = new HashMap<>();
 
     /** Startet die Abfrage im Hintergrund (höchstens alle 15 Minuten, außer erzwungen). */
+    private static boolean storeRecheckPending = false;
+    private static final java.util.Set<String> lastCheckedKeys = new java.util.HashSet<>();
+
     private void startStoreCheck(boolean force) {
-        if (storeChecking || statusViews.isEmpty()) return;
-        if (!force && System.currentTimeMillis() - lastStoreCheck < 15 * 60 * 1000L
+        if (statusViews.isEmpty()) return;
+        if (storeChecking) {
+            // Läuft gerade – danach noch einmal prüfen, damit z. B. eine frisch installierte App dabei ist
+            if (force) storeRecheckPending = true;
+            return;
+        }
+        // Neue Kachel mit Ampel, die bei der letzten Prüfung noch nicht da war (z. B. frisch installiert)?
+        boolean missing = !lastCheckedKeys.containsAll(statusViews.keySet());
+        if (!force && !missing && System.currentTimeMillis() - lastStoreCheck < 15 * 60 * 1000L
                 && !storeResults.isEmpty()) return;
         storeChecking = true;
+        lastCheckedKeys.clear();
+        lastCheckedKeys.addAll(statusViews.keySet());
         applyStoreStatus();
         final Context app = getApplicationContext();
         new Thread(() -> {
@@ -479,6 +520,10 @@ public class MainActivity extends Activity {
                 lastStoreCheck = System.currentTimeMillis();
                 storeChecking = false;
                 applyStoreStatus();
+                if (storeRecheckPending) {
+                    storeRecheckPending = false;
+                    startStoreCheck(true);
+                }
             });
         }).start();
     }
@@ -712,9 +757,10 @@ public class MainActivity extends Activity {
                     fd, fd, v -> openFDroidUpdates(fd)));
         } else {
             tiles.add(new Tile(R.drawable.ic_t_android, 0xFF1976D2, "Droid-ify",
-                    "Nicht installiert", "Freie Apps aus F-Droid-Quellen",
+                    droidifyInstalling ? "Wird installiert …" : "Nicht installiert",
+                    "Freie Apps aus F-Droid-Quellen",
                     null, null, v -> installDroidify())
-                    .fixed(null, "Installieren ›"));
+                    .fixed(null, droidifyInstalling ? "Bitte Installation bestätigen …" : "Installieren ›"));
         }
         tiles.add(new Tile(R.drawable.ic_t_info, 0xFF757575, "Geräteinfos",
                 capitalize(Build.MANUFACTURER) + " " + Build.MODEL, "Hardware, Software, Versionen",

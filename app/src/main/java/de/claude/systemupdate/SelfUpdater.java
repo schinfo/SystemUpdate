@@ -201,6 +201,15 @@ final class SelfUpdater {
 
     /** Empfängt die Rückmeldungen des Paketinstallers (Bestätigung nötig, Fehler …). */
     static BroadcastReceiver registerStatusReceiver(Context ctx, java.util.function.Consumer<String> onError) {
+        return registerStatusReceiver(ctx, onError, null);
+    }
+
+    /**
+     * Wie oben, meldet aber zusätzlich eine erfolgreiche Installation (mit Paketname).
+     * Wichtig, damit die Oberfläche sofort merkt, dass z. B. Droid-ify jetzt installiert ist.
+     */
+    static BroadcastReceiver registerStatusReceiver(Context ctx, java.util.function.Consumer<String> onError,
+                                                    java.util.function.Consumer<String> onSuccess) {
         BroadcastReceiver r = new BroadcastReceiver() {
             @Override
             public void onReceive(Context context, Intent intent) {
@@ -211,7 +220,11 @@ final class SelfUpdater {
                         confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                         context.startActivity(confirm);
                     }
-                } else if (st != PackageInstaller.STATUS_SUCCESS) {
+                } else if (st == PackageInstaller.STATUS_SUCCESS) {
+                    if (onSuccess != null) {
+                        onSuccess.accept(intent.getStringExtra(PackageInstaller.EXTRA_PACKAGE_NAME));
+                    }
+                } else {
                     String msg = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
                     onError.accept(st == PackageInstaller.STATUS_FAILURE_ABORTED
                             ? "Installation abgebrochen."

@@ -97,6 +97,7 @@ Für die Updates freier Apps aus F-Droid-Quellen nutzt System Update die App **D
   - **Installieren:** Die App lädt die aktuelle Droid-ify-Version herunter und übergibt sie dem Android-Installer. Android fragt dann nach deiner Genehmigung, beim ersten Mal auch, ob System Update Apps installieren darf.
   - **Später:** Beim nächsten Start der App wird wieder gefragt.
   - **Nicht mehr fragen:** Der Hinweis kommt nicht mehr.
+- Nach dem Tipp auf „Installieren“ zeigt die Kachel „Wird installiert …“, bis Android die Installation fertig meldet. Ein zweiter Tipp startet keinen zweiten Download. Sobald Android „installiert“ meldet, zeigt die Kachel die Droid-ify-Version, und die Ampel prüft sofort die Updates.
 - Über das **Menü ⋮ → „Droid-ify installieren“** geht das jederzeit von Hand, solange Droid-ify fehlt.
 - **Herkunft der Datei:** zuerst das offizielle F-Droid-Archiv (`f-droid.org/repo/com.looker.droidify_<Version>.apk`, die Version kommt von der F-Droid-Paket-Schnittstelle). Ist das nicht erreichbar, kommt sie aus den GitHub-Releases des Droid-ify-Projekts (`github.com/Droid-ify/client`).
 - Code: `maybeOfferDroidify()` und `installDroidify()` in `MainActivity.java`, `findDroidifyApk()` und `downloadAndInstallApk()` in `SelfUpdater.java`.
@@ -185,7 +186,7 @@ Es werden keine persönlichen Daten gesendet, nur Paketnamen, Versionsnummern, G
 
 | Version | Datum | Änderungen |
 |---|---|---|
-| 1.11 *(Test)* | 12.12.2026 | Feste Anordnung der Kacheln: Plätze verschieben sich nicht mehr, wenn eine App fehlt. Die Droid-ify-Kachel bleibt mit „Installieren ›“ stehen, und die Geräteinfos sind immer unten rechts |
+| 1.11 *(Test)* | 12.12.2026 | Feste Anordnung der Kacheln: Plätze verschieben sich nicht mehr, wenn eine App fehlt. Die Droid-ify-Kachel bleibt mit „Installieren ›“ stehen, und die Geräteinfos sind immer unten rechts. Behoben: Nach der Installation von Droid-ify blieb die Kachel auf „Nicht installiert“ (man musste zweimal installieren), und die Ampel stand auf „Nicht geprüft“ |
 | 1.10 | 12.12.2026 | Beim Start prüfen, ob Droid-ify installiert ist, und anbieten, es nachzuinstallieren (auch über das Menü), mit Erklärung, was Droid-ify ist und wozu es dient. Getestet auf Galaxy S24 FE (deinstallieren und über den Hinweis neu installieren) |
 | 1.9 | 12.12.2026 | Neue kompakte Oberfläche ohne Scrollen: Kacheln in 2 Spalten (Handy) bzw. 4 Spalten (Tablet), Geräteinfos nur noch per Kachel/Menü, Extras im Menü ⋮, Knopf „Details“ heißt jetzt „App Info“, einheitliche Symbole, kurze Beschreibung auf jeder Kachel, Ampel auch für System-Update und Play-Systemupdate, auf dem Tablet alles ca. 1,4-fach vergrößert. Getestet auf Galaxy S24 FE und Galaxy Tab S10 FE |
 | 1.8 | 11.12.2026 | Ampel für Google Play-Dienste und WebView, Selbst-Update über GitHub (Aktualisieren/Überspringen), Programmversion im Kopf |
