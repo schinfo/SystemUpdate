@@ -186,7 +186,7 @@ Es werden keine persönlichen Daten gesendet, nur Paketnamen, Versionsnummern, G
 
 | Version | Datum | Änderungen |
 |---|---|---|
-| 1.11 *(Test)* | 12.12.2026 | Feste Anordnung der Kacheln: Plätze verschieben sich nicht mehr, wenn eine App fehlt. Die Droid-ify-Kachel bleibt mit „Installieren ›“ stehen, und die Geräteinfos sind immer unten rechts. Behoben: Nach der Installation von Droid-ify blieb die Kachel auf „Nicht installiert“ (man musste zweimal installieren), und die Ampel stand auf „Nicht geprüft“ |
+| 1.11 | 12.12.2026 | Feste Anordnung der Kacheln: Plätze verschieben sich nicht mehr, wenn eine App fehlt. Die Droid-ify-Kachel bleibt mit „Installieren ›“ stehen, und die Geräteinfos sind immer unten rechts. Behoben: Nach der Installation von Droid-ify blieb die Kachel auf „Nicht installiert“ (man musste zweimal installieren), und die Ampel stand auf „Nicht geprüft“. Getestet auf Galaxy S24 FE |
 | 1.10 | 12.12.2026 | Beim Start prüfen, ob Droid-ify installiert ist, und anbieten, es nachzuinstallieren (auch über das Menü), mit Erklärung, was Droid-ify ist und wozu es dient. Getestet auf Galaxy S24 FE (deinstallieren und über den Hinweis neu installieren) |
 | 1.9 | 12.12.2026 | Neue kompakte Oberfläche ohne Scrollen: Kacheln in 2 Spalten (Handy) bzw. 4 Spalten (Tablet), Geräteinfos nur noch per Kachel/Menü, Extras im Menü ⋮, Knopf „Details“ heißt jetzt „App Info“, einheitliche Symbole, kurze Beschreibung auf jeder Kachel, Ampel auch für System-Update und Play-Systemupdate, auf dem Tablet alles ca. 1,4-fach vergrößert. Getestet auf Galaxy S24 FE und Galaxy Tab S10 FE |
 | 1.8 | 11.12.2026 | Ampel für Google Play-Dienste und WebView, Selbst-Update über GitHub (Aktualisieren/Überspringen), Programmversion im Kopf |
