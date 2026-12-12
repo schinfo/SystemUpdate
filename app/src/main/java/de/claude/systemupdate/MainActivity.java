@@ -18,9 +18,14 @@ import android.os.Bundle;
 import android.os.SystemClock;
 import android.provider.Settings;
 import android.util.TypedValue;
+import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.WindowInsets;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.Space;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -39,19 +44,17 @@ public class MainActivity extends Activity {
     /** Zeilen für die Info-Liste und den Teilen-Text: {Bezeichnung, Wert} */
     private final List<String[]> rows = new ArrayList<>();
 
+    private FrameLayout root;
+    private LinearLayout selfBox;
+    /** Breiter Bildschirm (Tablet quer/hoch): zwei Bereiche nebeneinander. */
+    private boolean wide;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
-
-        applySystemBarInsets(findViewById(R.id.scroll));
-        ((TextView) findViewById(R.id.app_version)).setText("System Update "
-                + getAppVersion(getPackageName()) + "  ·  Build " + SelfUpdater.ownBuild(this));
-
-        findViewById(R.id.btn_check).setOnClickListener(v -> openSystemUpdate());
-        findViewById(R.id.btn_play_system).setOnClickListener(v -> openPlaySystemUpdate());
-        findViewById(R.id.btn_apps).setOnClickListener(v -> openPlayStoreUpdates());
-        findViewById(R.id.btn_share).setOnClickListener(v -> shareInfo());
+        root = findViewById(R.id.root);
+        applySystemBarInsets(root);
         installReceiver = SelfUpdater.registerStatusReceiver(this, msg -> {
             selfDownloading = false;
             selfProgress = -1;
@@ -77,7 +80,11 @@ public class MainActivity extends Activity {
     }
 
     // ------------------------------------------------------------------
-    // Anzeige
+    // Anzeige: alles passt auf eine Seite
+    //   Handy (schmal):  Kopf, Ampel, darunter Kacheln in 2 Spalten
+    //   Tablet (breit):  links Kopf, Ampel und Geräteinfos – rechts Kacheln in 3–4 Spalten
+    // Die Kacheln teilen sich die freie Höhe; nur wenn sie zu klein würden
+    // (z. B. sehr große Schrift), lässt sich die Seite scrollen.
     // ------------------------------------------------------------------
 
     private void render() {
@@ -87,11 +94,12 @@ public class MainActivity extends Activity {
         long patchAgeDays = patchDate == null ? -1
                 : TimeUnit.MILLISECONDS.toDays(System.currentTimeMillis() - patchDate.getTime());
 
-        renderStatusCard(patchDate, patchAgeDays);
-
         String patchText = patchDate == null
                 ? nonEmpty(Build.VERSION.SECURITY_PATCH)
                 : formatDate(patchDate) + (patchAgeDays >= 0 ? "  (vor " + patchAgeDays + " Tagen)" : "");
+
+        String webViewPkg = getWebViewPackage();
+        currentWebViewPkg = webViewPkg;
 
         rows.add(new String[]{"Hersteller", capitalize(Build.MANUFACTURER)});
         rows.add(new String[]{"Modell", Build.MODEL});
@@ -100,8 +108,6 @@ public class MainActivity extends Activity {
                 + " (API " + Build.VERSION.SDK_INT + ")"});
         rows.add(new String[]{"Android-Sicherheitsupdate", patchText});
         rows.add(new String[]{"Google Play-Systemupdate", getPlaySystemUpdateVersion()});
-        String webViewPkg = getWebViewPackage();
-        currentWebViewPkg = webViewPkg;
         rows.add(new String[]{"Google Play-Dienste", getAppVersion(GMS_PKG)});
         rows.add(new String[]{"Android System WebView", getAppVersion(webViewPkg)});
         rows.add(new String[]{"Build-Nummer", Build.DISPLAY});
@@ -114,17 +120,145 @@ public class MainActivity extends Activity {
         rows.add(new String[]{"Laufzeit seit Neustart", formatUptime(SystemClock.elapsedRealtime())});
 
         statusViews.clear();
-        renderSelfUpdate();
-        startSelfCheck(false);
-        renderComponents(webViewPkg);
-        applyStoreStatus();
-        startStoreCheck(false);
+        wide = getResources().getConfiguration().screenWidthDp >= 700;
+        root.removeAllViews();
 
-        LinearLayout list = findViewById(R.id.info_list);
-        list.removeAllViews();
-        for (int i = 0; i < rows.size(); i++) {
-            list.addView(makeRow(rows.get(i)[0], rows.get(i)[1], i < rows.size() - 1));
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.setVerticalScrollBarEnabled(false);
+        root.addView(scroll, new FrameLayout.LayoutParams(MATCH, MATCH));
+
+        selfBox = new LinearLayout(this);
+        selfBox.setOrientation(LinearLayout.VERTICAL);
+        selfBox.setVisibility(View.GONE);
+
+        View header = makeHeader();
+        View status = makeStatusCard(patchDate, patchAgeDays);
+        View grid = makeTileGrid(webViewPkg);
+        int gap = dp(wide ? 14 : 10);
+
+        if (!wide) {
+            LinearLayout col = new LinearLayout(this);
+            col.setOrientation(LinearLayout.VERTICAL);
+            col.setPadding(dp(12), dp(4), dp(12), dp(12));
+            col.addView(header, lp(MATCH, WRAP, 0, 0));
+            col.addView(selfBox, lp(MATCH, WRAP, 0, dp(6)));
+            col.addView(status, lp(MATCH, WRAP, 0, dp(8)));
+            LinearLayout.LayoutParams g = new LinearLayout.LayoutParams(MATCH, 0, 1f);
+            g.topMargin = gap;
+            col.addView(grid, g);
+            scroll.addView(col, new FrameLayout.LayoutParams(MATCH, WRAP));
+        } else {
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setPadding(dp(20), dp(8), dp(20), dp(16));
+
+            LinearLayout left = new LinearLayout(this);
+            left.setOrientation(LinearLayout.VERTICAL);
+            left.addView(header, lp(MATCH, WRAP, 0, 0));
+            left.addView(selfBox, lp(MATCH, WRAP, 0, dp(6)));
+            left.addView(status, lp(MATCH, WRAP, 0, dp(10)));
+            LinearLayout.LayoutParams ic = new LinearLayout.LayoutParams(MATCH, 0, 1f);
+            ic.topMargin = gap;
+            left.addView(makeInfoCard(), ic);
+
+            row.addView(left, new LinearLayout.LayoutParams(0, MATCH, 1f));
+            LinearLayout.LayoutParams g = new LinearLayout.LayoutParams(0, MATCH, 2f);
+            g.leftMargin = dp(18);
+            g.topMargin = dp(12);
+            row.addView(grid, g);
+            scroll.addView(row, new FrameLayout.LayoutParams(MATCH, WRAP));
         }
+
+        renderSelfUpdate();
+        applyStoreStatus();
+        startSelfCheck(false);
+        startStoreCheck(false);
+    }
+
+    private static final int MATCH = ViewGroup.LayoutParams.MATCH_PARENT;
+    private static final int WRAP = ViewGroup.LayoutParams.WRAP_CONTENT;
+
+    private LinearLayout.LayoutParams lp(int w, int h, int left, int top) {
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(w, h);
+        p.leftMargin = left;
+        p.topMargin = top;
+        return p;
+    }
+
+    /** Kopfzeile: Name, Programmversion und die Knöpfe „Neu prüfen“ und „Menü“. */
+    private View makeHeader() {
+        LinearLayout h = new LinearLayout(this);
+        h.setOrientation(LinearLayout.HORIZONTAL);
+        h.setGravity(Gravity.CENTER_VERTICAL);
+
+        LinearLayout texts = new LinearLayout(this);
+        texts.setOrientation(LinearLayout.VERTICAL);
+        TextView title = text("System Update", wide ? 24 : 21, R.color.text, true);
+        TextView sub = text("Version " + getAppVersion(getPackageName()) + " · Build "
+                + SelfUpdater.ownBuild(this), 12, R.color.text_muted, false);
+        texts.addView(title);
+        texts.addView(sub);
+        h.addView(texts, new LinearLayout.LayoutParams(0, WRAP, 1f));
+
+        h.addView(iconButton("⟳", "Alle Ampeln neu prüfen", v -> {
+            toast("Wird neu geprüft …");
+            startStoreCheck(true);
+        }));
+        h.addView(iconButton("⋮", "Menü", this::showMenu));
+        return h;
+    }
+
+    private TextView iconButton(String symbol, String description, View.OnClickListener click) {
+        TextView b = new TextView(this);
+        b.setText(symbol);
+        b.setContentDescription(description);
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
+        b.setTextColor(getColor(R.color.text));
+        b.setGravity(Gravity.CENTER);
+        TypedValue tv = new TypedValue();
+        getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, tv, true);
+        b.setBackgroundResource(tv.resourceId);
+        b.setOnClickListener(click);
+        b.setLayoutParams(new LinearLayout.LayoutParams(dp(46), dp(46)));
+        return b;
+    }
+
+    private TextView text(String s, int sp, int colorRes, boolean bold) {
+        TextView t = new TextView(this);
+        t.setText(s);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
+        t.setTextColor(getColor(colorRes));
+        if (bold) t.setTypeface(Typeface.DEFAULT_BOLD);
+        return t;
+    }
+
+    /** Menü oben rechts mit allem, was nicht ständig gebraucht wird. */
+    private void showMenu(View anchor) {
+        android.widget.PopupMenu m = new android.widget.PopupMenu(this, anchor);
+        if (!wide) m.getMenu().add(0, 1, 0, "Geräteinformationen");
+        m.getMenu().add(0, 2, 0, "Geräteinfos teilen");
+        m.getMenu().add(0, 3, 0, "Alle Ampeln neu prüfen");
+        m.getMenu().add(0, 4, 0, "System Update: nach neuer Version suchen");
+        if (isInstalled(GALAXY_STORE_PKG)) {
+            m.getMenu().add(0, 5, 0, "Galaxy Store: Sprung zu den Updates einstellen");
+        }
+        m.getMenu().add(0, 6, 0, "Hinweis");
+        m.setOnMenuItemClickListener(item -> {
+            switch (item.getItemId()) {
+                case 1: showDeviceInfo(); break;
+                case 2: shareInfo(); break;
+                case 3: toast("Wird neu geprüft …"); startStoreCheck(true); break;
+                case 4: startSelfCheck(true); break;
+                case 5: chooseGalaxyStoreMethod(); break;
+                case 6:
+                    new android.app.AlertDialog.Builder(this).setTitle("Hinweis")
+                            .setMessage(getString(R.string.note)).setPositiveButton("OK", null).show();
+                    break;
+            }
+            return true;
+        });
+        m.show();
     }
 
     // ------------------------------------------------------------------
@@ -172,7 +306,8 @@ public class MainActivity extends Activity {
     }
 
     private void renderSelfUpdate() {
-        LinearLayout box = findViewById(R.id.self_update);
+        LinearLayout box = selfBox;
+        if (box == null) return;
         box.removeAllViews();
         long skipped = getPreferences(MODE_PRIVATE).getLong(PREF_SKIPPED_BUILD, -1);
         if (newRelease == null || (newRelease.build == skipped && !selfDownloading)) {
@@ -181,41 +316,48 @@ public class MainActivity extends Activity {
         }
         box.setVisibility(View.VISIBLE);
         box.setBackgroundResource(R.drawable.card_bg);
-        box.setPadding(dp(18), dp(16), dp(18), dp(10));
-        LinearLayout.LayoutParams outer = (LinearLayout.LayoutParams) box.getLayoutParams();
-        outer.setMargins(0, 0, 0, dp(16));
-        box.setLayoutParams(outer);
+        box.setPadding(dp(14), dp(10), dp(10), dp(10));
 
-        TextView title = new TextView(this);
-        title.setText("Neue Version von System Update");
-        title.setTextColor(getColor(R.color.text));
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
-        title.setTypeface(Typeface.DEFAULT_BOLD);
-        box.addView(title);
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
 
-        TextView info = new TextView(this);
-        String t = newRelease.title + (newRelease.prerelease ? "  ·  Testversion" : "")
-                + "\nInstalliert: Build " + SelfUpdater.ownBuild(this);
+        String t = "Neue Version: " + newRelease.title + (newRelease.prerelease ? " (Test)" : "");
         if (selfDownloading) {
             t += "\n" + (selfProgress >= 0 ? "Wird heruntergeladen … " + selfProgress + " %"
                     : "Wird heruntergeladen …");
         }
-        info.setText(t);
-        info.setTextColor(getColor(R.color.text_muted));
-        info.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        info.setPadding(0, dp(4), 0, dp(6));
-        box.addView(info);
+        TextView info = text(t, 13, R.color.text, true);
+        row.addView(info, new LinearLayout.LayoutParams(0, WRAP, 1f));
 
         if (!selfDownloading) {
-            box.addView(makeActionRow("⬇", "Aktualisieren", getColor(R.color.ok),
-                    v -> installNewRelease()));
-            box.addView(makeActionRow("⏭", "Diese Version überspringen", 0xFF757575, v -> {
+            TextView later = pillButton("Später", getColor(R.color.divider), getColor(R.color.text));
+            later.setOnClickListener(v -> {
                 getPreferences(MODE_PRIVATE).edit()
                         .putLong(PREF_SKIPPED_BUILD, newRelease.build).apply();
                 toast("Übersprungen. Erst die nächste Version wird wieder angezeigt.");
                 renderSelfUpdate();
-            }));
+            });
+            TextView go = pillButton("Aktualisieren", getColor(R.color.ok), 0xFFFFFFFF);
+            go.setOnClickListener(v -> installNewRelease());
+            row.addView(later, lp(WRAP, WRAP, dp(6), 0));
+            row.addView(go, lp(WRAP, WRAP, dp(6), 0));
         }
+        box.addView(row);
+    }
+
+    private TextView pillButton(String label, int bg, int fg) {
+        TextView b = new TextView(this);
+        b.setText(label);
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        b.setTypeface(Typeface.DEFAULT_BOLD);
+        b.setTextColor(fg);
+        b.setPadding(dp(12), dp(8), dp(12), dp(8));
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(bg);
+        d.setCornerRadius(dp(18));
+        b.setBackground(d);
+        return b;
     }
 
     private void installNewRelease() {
@@ -289,6 +431,9 @@ public class MainActivity extends Activity {
         }).start();
     }
 
+    /** Kurztext für die Ampel auf der Kachel und ausführlicher Text für das Antippen. */
+    private final Map<String, String> statusLong = new HashMap<>();
+
     private void applyStoreStatus() {
         boolean night = (getResources().getConfiguration().uiMode
                 & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
@@ -299,43 +444,65 @@ public class MainActivity extends Activity {
             TextView tv = e.getValue();
             UpdateChecker.Result r = storeResults.get(e.getKey());
             int color;
-            String text;
+            String shortText;
+            String longText;
             if (storeChecking && r == null) {
                 color = getColor(R.color.text_muted);
-                text = "Suche nach App-Updates …";
+                shortText = "Prüfe …";
+                longText = "Suche nach Updates …";
             } else if (r == null) {
                 color = getColor(R.color.text_muted);
-                text = "Noch nicht geprüft – tippen zum Prüfen";
+                shortText = "Nicht geprüft";
+                longText = "Noch nicht geprüft.";
             } else if (r.ok && r.level != null) {
                 color = getColor("ok".equals(r.level) ? R.color.ok
                         : "warn".equals(r.level) ? R.color.warn : R.color.bad);
-                text = r.message;
-                if (storeChecking) text += "\n(wird gerade neu geprüft …)";
+                shortText = "ok".equals(r.level) ? "Aktuell" : "Update verfügbar";
+                longText = r.message;
             } else if (!r.ok) {
                 color = getColor(R.color.text_muted);
-                text = "Prüfung nicht möglich – keine Internetverbindung? Tippen zum Wiederholen";
+                shortText = "Nicht prüfbar";
+                longText = "Prüfung nicht möglich – keine Internetverbindung?";
             } else {
                 int n = r.apps.size();
                 if (n == 0) {
                     color = getColor(R.color.ok);
-                    text = "Alle Apps sind aktuell";
+                    shortText = "Alle aktuell";
+                    longText = "Alle Apps sind aktuell.";
                 } else {
                     color = getColor(n <= 2 ? R.color.warn : R.color.bad);
-                    text = (n == 1 ? "1 Update verfügbar" : n + " Updates verfügbar")
-                            + "\n" + String.join(", ", r.apps);
+                    shortText = n == 1 ? "1 Update" : n + " Updates";
+                    longText = (n == 1 ? "1 Update verfügbar:" : n + " Updates verfügbar:")
+                            + "\n\n• " + String.join("\n• ", r.apps);
                 }
-                if (storeChecking) text += "\n(wird gerade neu geprüft …)";
             }
+            if (storeChecking && r != null) {
+                shortText += " · prüfe …";
+                longText += "\n\n(wird gerade neu geprüft …)";
+            }
+            statusLong.put(e.getKey(), longText);
             GradientDrawable bg = new GradientDrawable();
             bg.setColor(color);
-            bg.setCornerRadius(dp(14));
+            bg.setCornerRadius(dp(10));
             tv.setBackground(bg);
             tv.setTextColor(fg);
-            tv.setText(text);
+            tv.setText("● " + shortText);
         }
     }
 
-    private void renderStatusCard(Date patchDate, long ageDays) {
+    /** Antippen der Ampel: ausführlicher Stand mit Liste der Apps. */
+    private void showStatusDetails(String key, String title) {
+        String msg = statusLong.get(key);
+        new android.app.AlertDialog.Builder(this)
+                .setTitle(title)
+                .setMessage(msg != null ? msg : "Noch nicht geprüft.")
+                .setPositiveButton("OK", null)
+                .setNeutralButton("Neu prüfen", (d, w) -> startStoreCheck(true))
+                .show();
+    }
+
+    /** Große Ampel für das Android-Sicherheitsupdate. Antippen öffnet die System-Update-Seite. */
+    private View makeStatusCard(Date patchDate, long ageDays) {
         int color;
         String title;
         String text;
@@ -343,21 +510,19 @@ public class MainActivity extends Activity {
         if (patchDate == null) {
             color = getColor(R.color.text_muted);
             title = "Status unbekannt";
-            text = "Das Datum des Sicherheitsupdates konnte nicht gelesen werden.";
+            text = "Datum des Sicherheitsupdates nicht lesbar.";
         } else if (ageDays <= 60) {
             color = getColor(R.color.ok);
             title = "Dein Gerät ist aktuell";
-            text = "Sicherheitsupdate vom " + formatDate(patchDate) + ".";
+            text = "Sicherheitsupdate vom " + formatDate(patchDate);
         } else if (ageDays <= 120) {
             color = getColor(R.color.warn);
             title = "Update bald fällig";
-            text = "Das letzte Sicherheitsupdate ist " + ageDays
-                    + " Tage alt. Schau nach, ob ein neues bereitsteht.";
+            text = "Sicherheitsupdate ist " + ageDays + " Tage alt";
         } else {
             color = getColor(R.color.bad);
             title = "Sicherheitsupdate veraltet";
-            text = "Das letzte Sicherheitsupdate ist " + ageDays
-                    + " Tage alt. Bitte nach Updates suchen.";
+            text = "Sicherheitsupdate ist " + ageDays + " Tage alt – bitte nach Updates suchen";
         }
 
         // Im Dunkelmodus sind die Statusfarben hell – dann dunkle Schrift verwenden
@@ -366,71 +531,241 @@ public class MainActivity extends Activity {
                 == android.content.res.Configuration.UI_MODE_NIGHT_YES;
         int fg = night ? 0xFF111315 : 0xFFFFFFFF;
 
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(16), dp(wide ? 16 : 12), dp(16), dp(wide ? 16 : 12));
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(color);
-        bg.setCornerRadius(dp(24));
-        View card = findViewById(R.id.status_card);
+        bg.setCornerRadius(dp(20));
         card.setBackground(bg);
+        card.setOnClickListener(v -> openSystemUpdate());
 
-        TextView t = findViewById(R.id.status_title);
-        TextView s = findViewById(R.id.status_text);
-        TextView v = findViewById(R.id.status_version);
+        TextView t = new TextView(this);
         t.setText(title);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, wide ? 20 : 18);
+        t.setTypeface(Typeface.DEFAULT_BOLD);
+        TextView s = new TextView(this);
         s.setText(text);
+        s.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        TextView v = new TextView(this);
         v.setText(capitalize(Build.MANUFACTURER) + " " + Build.MODEL
                 + "  ·  Android " + Build.VERSION.RELEASE);
-        t.setTextColor(fg);
-        s.setTextColor(fg);
-        v.setTextColor(fg);
+        v.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        v.setAlpha(0.9f);
+        v.setPadding(0, dp(4), 0, 0);
+        for (TextView x : new TextView[]{t, s, v}) {
+            x.setTextColor(fg);
+            card.addView(x);
+        }
+        return card;
     }
 
     // ------------------------------------------------------------------
-    // Google Play-Dienste und WebView
+    // Kacheln
     // ------------------------------------------------------------------
 
     private static final String GMS_PKG = "com.google.android.gms";
+    private static final String PLAY_STORE_PKG = "com.android.vending";
 
-    private void renderComponents(String webViewPkg) {
-        LinearLayout box = findViewById(R.id.components);
-        box.removeAllViews();
-        box.addView(makeComponentSection("Google Play-Dienste", GMS_PKG, 0xFF00ACC1));
-        box.addView(makeComponentSection("Android System WebView", webViewPkg, 0xFF5C6BC0));
-        // Galaxy Store nur zeigen, wenn er installiert ist (Samsung-Geräte)
-        if (isInstalled(GALAXY_STORE_PKG)) {
-            box.addView(makeComponentSection("Galaxy Store", GALAXY_STORE_PKG, 0xFFE8407A,
-                    v -> openGalaxyStoreUpdates()));
+    /** Eine Kachel: Symbol, Name, Version, optional Ampel und „App Info“. */
+    private static final class Tile {
+        final String symbol, title, subtitle, statusKey, infoPkg;
+        final int color;
+        final View.OnClickListener click;
+
+        Tile(String symbol, int color, String title, String subtitle, String statusKey,
+             String infoPkg, View.OnClickListener click) {
+            this.symbol = symbol;
+            this.color = color;
+            this.title = title;
+            this.subtitle = subtitle;
+            this.statusKey = statusKey;
+            this.infoPkg = infoPkg;
+            this.click = click;
         }
-        // Alle installierten F-Droid-Apps (F-Droid, Droid-ify …) bekommen einen eigenen Bereich
+    }
+
+    private View makeTileGrid(String webViewPkg) {
+        List<Tile> tiles = new ArrayList<>();
+        Date patch = parseDate(Build.VERSION.SECURITY_PATCH);
+        tiles.add(new Tile("↻", 0xFF1E8E3E, "System-Update",
+                patch != null ? "Patch " + shortDate(patch) : "Software-Update",
+                null, null, v -> openSystemUpdate()));
+        tiles.add(new Tile("▣", 0xFF00897B, "Play-Systemupdate",
+                getPlaySystemUpdateVersion(), null, null, v -> openPlaySystemUpdate()));
+        tiles.add(new Tile("▶", 0xFF01875F, "Play Store", "App-Updates",
+                null, PLAY_STORE_PKG, v -> openPlayStoreUpdates()));
+        tiles.add(new Tile("✦", 0xFF00ACC1, "Play-Dienste", shortVersion(getAppVersion(GMS_PKG)),
+                GMS_PKG, GMS_PKG, v -> openStorePage(GMS_PKG)));
+        tiles.add(new Tile("◎", 0xFF5C6BC0, "WebView", shortVersion(getAppVersion(webViewPkg)),
+                webViewPkg, webViewPkg, v -> openStorePage(webViewPkg)));
+        if (isInstalled(GALAXY_STORE_PKG)) {
+            tiles.add(new Tile("◆", 0xFFE8407A, "Galaxy Store",
+                    shortVersion(getAppVersion(GALAXY_STORE_PKG)),
+                    GALAXY_STORE_PKG, GALAXY_STORE_PKG, v -> openGalaxyStoreUpdates()));
+        }
         for (String fdroid : FDROID_PKGS) {
             if (!isInstalled(fdroid)) continue;
-            box.addView(makeComponentSection(getAppLabel(fdroid), fdroid, 0xFF1976D2,
+            tiles.add(new Tile("◈", 0xFF1976D2, getAppLabel(fdroid),
+                    shortVersion(getAppVersion(fdroid)), fdroid, fdroid,
                     v -> openFDroidUpdates(fdroid)));
         }
-
-        // Ganz unten: erweiterte Einstellungen
-        LinearLayout adv = findViewById(R.id.advanced);
-        adv.removeAllViews();
-        {
-            TextView head = new TextView(this);
-            head.setText("Erweitert");
-            head.setTextColor(getColor(R.color.text));
-            head.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
-            head.setTypeface(Typeface.DEFAULT_BOLD);
-            head.setPadding(dp(2), dp(28), 0, dp(10));
-            adv.addView(head);
-
-            LinearLayout card = new LinearLayout(this);
-            card.setOrientation(LinearLayout.VERTICAL);
-            card.setBackgroundResource(R.drawable.card_bg);
-            card.setPadding(dp(18), dp(4), dp(18), dp(4));
-            card.addView(makeActionRow("↻", "System Update: nach neuer Version suchen",
-                    0xFF757575, v -> startSelfCheck(true)));
-            if (isInstalled(GALAXY_STORE_PKG)) {
-                card.addView(makeActionRow("⚙", "Galaxy Store: Sprung zu den Updates einstellen",
-                        0xFF757575, v -> chooseGalaxyStoreMethod()));
-            }
-            adv.addView(card);
+        if (!wide) {
+            tiles.add(new Tile("≡", 0xFF757575, "Geräteinfos", "Alle Details",
+                    null, null, v -> showDeviceInfo()));
         }
+
+        int cols = wide ? (tiles.size() <= 6 ? 3 : 4) : 2;
+        int gap = dp(wide ? 12 : 8);
+        LinearLayout grid = new LinearLayout(this);
+        grid.setOrientation(LinearLayout.VERTICAL);
+        for (int i = 0; i < tiles.size(); i += cols) {
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(MATCH, 0, 1f);
+            if (i > 0) rp.topMargin = gap;
+            grid.addView(row, rp);
+            for (int c = 0; c < cols; c++) {
+                LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(0, MATCH, 1f);
+                if (c > 0) cp.leftMargin = gap;
+                View cell = i + c < tiles.size() ? makeTile(tiles.get(i + c)) : new Space(this);
+                row.addView(cell, cp);
+            }
+        }
+        return grid;
+    }
+
+    private View makeTile(Tile t) {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackgroundResource(R.drawable.card_bg);
+        card.setPadding(dp(12), dp(12), dp(12), dp(12));
+        card.setMinimumHeight(dp(wide ? 130 : 118));
+        card.setClickable(true);
+        card.setFocusable(true);
+        TypedValue ripple = new TypedValue();
+        getTheme().resolveAttribute(android.R.attr.selectableItemBackground, ripple, true);
+        card.setForeground(getDrawable(ripple.resourceId));
+        card.setOnClickListener(t.click);
+        card.setContentDescription(t.title + ", nach Updates suchen");
+
+        LinearLayout top = new LinearLayout(this);
+        top.setOrientation(LinearLayout.HORIZONTAL);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        TextView icon = new TextView(this);
+        icon.setText(t.symbol);
+        icon.setTextColor(0xFFFFFFFF);
+        icon.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
+        icon.setGravity(Gravity.CENTER);
+        GradientDrawable ib = new GradientDrawable();
+        ib.setColor(t.color);
+        ib.setCornerRadius(dp(10));
+        icon.setBackground(ib);
+        top.addView(icon, new LinearLayout.LayoutParams(dp(34), dp(34)));
+        top.addView(new Space(this), new LinearLayout.LayoutParams(0, 1, 1f));
+        if (t.infoPkg != null) {
+            TextView info = new TextView(this);
+            info.setText("App Info");
+            info.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            info.setTextColor(getColor(R.color.accent));
+            info.setPadding(dp(9), dp(5), dp(9), dp(5));
+            GradientDrawable chip = new GradientDrawable();
+            chip.setStroke(Math.max(1, dp(1)), getColor(R.color.divider));
+            chip.setCornerRadius(dp(14));
+            info.setBackground(chip);
+            final String pkg = t.infoPkg;
+            info.setOnClickListener(v -> openAppDetails(pkg));
+            top.addView(info);
+        }
+        card.addView(top);
+
+        TextView title = text(t.title, 15, R.color.text, true);
+        title.setMaxLines(2);
+        title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        title.setPadding(0, dp(8), 0, 0);
+        card.addView(title);
+
+        TextView sub = text(t.subtitle, 12, R.color.text_muted, false);
+        sub.setMaxLines(1);
+        sub.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        card.addView(sub);
+
+        card.addView(new Space(this), new LinearLayout.LayoutParams(MATCH, 0, 1f));
+
+        if (t.statusKey != null) {
+            TextView pill = new TextView(this);
+            pill.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            pill.setTypeface(Typeface.DEFAULT_BOLD);
+            pill.setMaxLines(1);
+            pill.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            pill.setPadding(dp(8), dp(5), dp(8), dp(5));
+            final String key = t.statusKey;
+            final String name = t.title;
+            pill.setOnClickListener(v -> showStatusDetails(key, name));
+            card.addView(pill, lp(MATCH, WRAP, 0, dp(6)));
+            statusViews.put(key, pill);
+        }
+        return card;
+    }
+
+    private static String shortVersion(String v) {
+        if (v == null) return "";
+        int sp = v.indexOf(' ');
+        return sp > 0 ? v.substring(0, sp) : v;
+    }
+
+    private static String shortDate(Date d) {
+        return DateFormat.getDateInstance(DateFormat.MEDIUM, Locale.GERMANY).format(d);
+    }
+
+    // ------------------------------------------------------------------
+    // Geräteinformationen (Handy: Fenster über das Menü, Tablet: linke Spalte)
+    // ------------------------------------------------------------------
+
+    private View makeInfoList() {
+        LinearLayout list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        for (int i = 0; i < rows.size(); i++) {
+            list.addView(makeRow(rows.get(i)[0], rows.get(i)[1], i < rows.size() - 1));
+        }
+        return list;
+    }
+
+    private View makeInfoCard() {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackgroundResource(R.drawable.card_bg);
+        card.setPadding(dp(16), dp(12), dp(16), dp(8));
+
+        LinearLayout head = new LinearLayout(this);
+        head.setOrientation(LinearLayout.HORIZONTAL);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        head.addView(text("Geräteinformationen", 15, R.color.text, true),
+                new LinearLayout.LayoutParams(0, WRAP, 1f));
+        TextView share = pillButton("Teilen", getColor(R.color.divider), getColor(R.color.text));
+        share.setOnClickListener(v -> shareInfo());
+        head.addView(share);
+        card.addView(head);
+
+        ScrollView sv = new ScrollView(this);
+        sv.setNestedScrollingEnabled(true);
+        sv.addView(makeInfoList());
+        card.addView(sv, lp(MATCH, 0, 0, dp(6)));
+        ((LinearLayout.LayoutParams) sv.getLayoutParams()).weight = 1f;
+        return card;
+    }
+
+    private void showDeviceInfo() {
+        ScrollView sv = new ScrollView(this);
+        View list = makeInfoList();
+        list.setPadding(dp(22), dp(8), dp(22), dp(8));
+        sv.addView(list);
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("Geräteinformationen")
+                .setView(sv)
+                .setPositiveButton("Schließen", null)
+                .setNeutralButton("Teilen", (d, w) -> shareInfo())
+                .show();
     }
 
     // ------------------------------------------------------------------
@@ -634,101 +969,6 @@ public class MainActivity extends Activity {
         }
     }
 
-    private View makeComponentSection(String title, String pkg, int color) {
-        return makeComponentSection(title, pkg, color, v -> openStorePage(pkg));
-    }
-
-    /** Ein Bereich mit Titel, Version und den Knöpfen „Nach Updates suchen“ und „Details“. */
-    private View makeComponentSection(String title, String pkg, int color,
-                                      View.OnClickListener onCheck) {
-        LinearLayout section = new LinearLayout(this);
-        section.setOrientation(LinearLayout.VERTICAL);
-
-        TextView head = new TextView(this);
-        head.setText(title);
-        head.setTextColor(getColor(R.color.text));
-        head.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
-        head.setTypeface(Typeface.DEFAULT_BOLD);
-        head.setPadding(dp(2), dp(28), 0, dp(10));
-        section.addView(head);
-
-        LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackgroundResource(R.drawable.card_bg);
-        card.setPadding(dp(18), dp(14), dp(18), dp(8));
-
-        TextView ver = new TextView(this);
-        ver.setText("Version: " + getAppVersion(pkg));
-        ver.setTextColor(getColor(R.color.text_muted));
-        ver.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        ver.setTextIsSelectable(true);
-        ver.setPadding(0, 0, 0, dp(6));
-        card.addView(ver);
-
-        // Ampel für App-Stores, die sich abfragen lassen
-        if (GALAXY_STORE_PKG.equals(pkg) || java.util.Arrays.asList(FDROID_PKGS).contains(pkg)
-                || GMS_PKG.equals(pkg) || (pkg != null && pkg.equals(currentWebViewPkg))) {
-            TextView status = new TextView(this);
-            status.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-            status.setTypeface(Typeface.DEFAULT_BOLD);
-            status.setPadding(dp(16), dp(12), dp(16), dp(12));
-            status.setOnClickListener(v -> startStoreCheck(true));
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-            lp.setMargins(0, dp(4), 0, dp(8));
-            card.addView(status, lp);
-            statusViews.put(pkg, status);
-        }
-
-        card.addView(makeActionRow("↻", "Nach Updates suchen", color, onCheck));
-        View div = new View(this);
-        div.setBackgroundColor(getColor(R.color.divider));
-        card.addView(div, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, Math.max(1, dp(1) / 2)));
-        card.addView(makeActionRow("ⓘ", "Details", color, v -> openAppDetails(pkg)));
-
-        section.addView(card);
-        return section;
-    }
-
-    private View makeActionRow(String symbol, String label, int color, View.OnClickListener click) {
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        row.setPadding(0, dp(10), 0, dp(10));
-        row.setClickable(true);
-        row.setFocusable(true);
-        TypedValue tv = new TypedValue();
-        getTheme().resolveAttribute(android.R.attr.selectableItemBackground, tv, true);
-        row.setForeground(getDrawable(tv.resourceId));
-        row.setOnClickListener(click);
-
-        TextView icon = new TextView(this);
-        icon.setText(symbol);
-        icon.setTextColor(0xFFFFFFFF);
-        icon.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
-        icon.setGravity(android.view.Gravity.CENTER);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(color);
-        bg.setCornerRadius(dp(14));
-        icon.setBackground(bg);
-        row.addView(icon, new LinearLayout.LayoutParams(dp(48), dp(48)));
-
-        TextView text = new TextView(this);
-        text.setText(label);
-        text.setTextColor(getColor(R.color.text));
-        text.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-        text.setPadding(dp(16), 0, 0, 0);
-        row.addView(text, new LinearLayout.LayoutParams(0,
-                LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-
-        TextView chevron = new TextView(this);
-        chevron.setText("›");
-        chevron.setTextColor(getColor(R.color.text_muted));
-        chevron.setTextSize(TypedValue.COMPLEX_UNIT_SP, 26);
-        row.addView(chevron);
-        return row;
-    }
 
     /** Paketname der WebView, die das System gerade benutzt (meist com.google.android.webview). */
     private String getWebViewPackage() {
@@ -767,36 +1007,28 @@ public class MainActivity extends Activity {
         if (!tryStart(i)) toast("App-Infos konnten nicht geöffnet werden.");
     }
 
+    /** Eine Zeile der Geräteinfos: Bezeichnung links, Wert rechts. */
     private View makeRow(String label, String value, boolean withDivider) {
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.VERTICAL);
-        row.setPadding(0, dp(12), 0, dp(12));
-
-        TextView l = new TextView(this);
-        l.setText(label);
-        l.setTextColor(getColor(R.color.text_muted));
-        l.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-
-        TextView v = new TextView(this);
-        v.setText(value);
-        v.setTextColor(getColor(R.color.text));
-        v.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-        v.setTypeface(Typeface.DEFAULT, Typeface.NORMAL);
-        v.setTextIsSelectable(true);
-        v.setPadding(0, dp(2), 0, 0);
-
-        row.addView(l);
-        row.addView(v);
-
-        if (!withDivider) return row;
-
         LinearLayout wrap = new LinearLayout(this);
         wrap.setOrientation(LinearLayout.VERTICAL);
+
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setPadding(0, dp(6), 0, dp(6));
+        TextView l = text(label, 13, R.color.text_muted, false);
+        TextView v = text(value, 13, R.color.text, false);
+        v.setTextIsSelectable(true);
+        v.setGravity(Gravity.END);
+        v.setPadding(dp(8), 0, 0, 0);
+        row.addView(l, new LinearLayout.LayoutParams(0, WRAP, 1f));
+        row.addView(v, new LinearLayout.LayoutParams(0, WRAP, 1.2f));
         wrap.addView(row);
-        View div = new View(this);
-        div.setBackgroundColor(getColor(R.color.divider));
-        wrap.addView(div, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, Math.max(1, dp(1) / 2)));
+
+        if (withDivider) {
+            View div = new View(this);
+            div.setBackgroundColor(getColor(R.color.divider));
+            wrap.addView(div, new LinearLayout.LayoutParams(MATCH, Math.max(1, dp(1) / 2)));
+        }
         return wrap;
     }
 
