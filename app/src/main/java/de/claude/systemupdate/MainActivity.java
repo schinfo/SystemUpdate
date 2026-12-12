@@ -561,7 +561,18 @@ public class MainActivity extends Activity {
                 shortText = "Nicht prüfbar";
                 longText = "Prüfung nicht möglich – keine Internetverbindung?";
             } else {
-                int n = r.apps.size();
+                // Apps auf der Ausblendliste zählen nicht mit
+                java.util.Set<String> ignored = ignoredPackages();
+                List<String> visible = new ArrayList<>();
+                List<String> hidden = new ArrayList<>();
+                synchronized (r.pkgs) {
+                    for (Map.Entry<String, String> a : r.pkgs.entrySet()) {
+                        (ignored.contains(a.getKey()) ? hidden : visible).add(a.getValue());
+                    }
+                }
+                java.util.Collections.sort(visible, String.CASE_INSENSITIVE_ORDER);
+                java.util.Collections.sort(hidden, String.CASE_INSENSITIVE_ORDER);
+                int n = visible.size();
                 if (n == 0) {
                     color = getColor(R.color.ok);
                     shortText = "Alle aktuell";
@@ -570,7 +581,10 @@ public class MainActivity extends Activity {
                     color = getColor(n <= 2 ? R.color.warn : R.color.bad);
                     shortText = n == 1 ? "1 Update" : n + " Updates";
                     longText = (n == 1 ? "1 Update verfügbar:" : n + " Updates verfügbar:")
-                            + "\n\n• " + String.join("\n• ", r.apps);
+                            + "\n\n• " + String.join("\n• ", visible);
+                }
+                if (!hidden.isEmpty()) {
+                    longText += "\n\nAusgeblendet (" + hidden.size() + "): " + String.join(", ", hidden);
                 }
             }
             if (r != null && r.checked > 0) {
@@ -595,11 +609,65 @@ public class MainActivity extends Activity {
     /** Antippen der Ampel: ausführlicher Stand mit Liste der Apps. */
     private void showStatusDetails(String key, String title) {
         String msg = statusLong.get(key);
-        new android.app.AlertDialog.Builder(this)
+        android.app.AlertDialog.Builder b = new android.app.AlertDialog.Builder(this)
                 .setTitle(title)
                 .setMessage(msg != null ? msg : "Noch nicht geprüft.")
                 .setPositiveButton("OK", null)
-                .setNeutralButton("Neu prüfen", (d, w) -> startStoreCheck(true))
+                .setNeutralButton("Neu prüfen", (d, w) -> startStoreCheck(true));
+        UpdateChecker.Result r = storeResults.get(key);
+        boolean hasUpdates = r != null && !r.pkgs.isEmpty();
+        if (hasUpdates || !ignoredPackages().isEmpty()) {
+            b.setNegativeButton("Ausblenden …", (d, w) -> chooseIgnored(key, title));
+        }
+        b.show();
+    }
+
+    // ------------------------------------------------------------------
+    // Ausblendliste: Apps, deren Updates nicht gemeldet werden sollen
+    // (z. B. Reste von Apps, die mit Canta entfernt wurden)
+    // ------------------------------------------------------------------
+
+    private static final String PREF_IGNORED = "ignored_packages";
+
+    private java.util.Set<String> ignoredPackages() {
+        return new java.util.HashSet<>(getPreferences(MODE_PRIVATE)
+                .getStringSet(PREF_IGNORED, new java.util.HashSet<>()));
+    }
+
+    /** Auswahl: Haken = Updates dieser App nicht mehr melden. Haken entfernen = wieder melden. */
+    private void chooseIgnored(String key, String title) {
+        java.util.Set<String> ignored = ignoredPackages();
+        java.util.TreeMap<String, String> byLabel = new java.util.TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        UpdateChecker.Result r = storeResults.get(key);
+        if (r != null) {
+            synchronized (r.pkgs) {
+                for (Map.Entry<String, String> a : r.pkgs.entrySet()) byLabel.put(a.getValue(), a.getKey());
+            }
+        }
+        for (String pkg : ignored) {
+            if (!byLabel.containsValue(pkg)) byLabel.put(isInstalled(pkg) ? getAppLabel(pkg) : pkg, pkg);
+        }
+        if (byLabel.isEmpty()) {
+            toast("Keine Apps zum Ausblenden.");
+            return;
+        }
+        final String[] labels = byLabel.keySet().toArray(new String[0]);
+        final String[] pkgs = byLabel.values().toArray(new String[0]);
+        final boolean[] checked = new boolean[labels.length];
+        for (int i = 0; i < pkgs.length; i++) checked[i] = ignored.contains(pkgs[i]);
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("Updates nicht melden für …")
+                .setMultiChoiceItems(labels, checked, (d, which, isChecked) -> checked[which] = isChecked)
+                .setPositiveButton("Speichern", (d, w) -> {
+                    java.util.Set<String> now = ignoredPackages();
+                    for (int i = 0; i < pkgs.length; i++) {
+                        if (checked[i]) now.add(pkgs[i]); else now.remove(pkgs[i]);
+                    }
+                    getPreferences(MODE_PRIVATE).edit().putStringSet(PREF_IGNORED, now).apply();
+                    applyStoreStatus();
+                    toast(now.isEmpty() ? "Keine App ausgeblendet." : now.size() + " App(s) ausgeblendet.");
+                })
+                .setNegativeButton("Abbrechen", null)
                 .show();
     }
 

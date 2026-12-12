@@ -42,6 +42,8 @@ final class UpdateChecker {
         String level;                                 // nur Google: "ok", "warn", "bad"
         String message;                               // nur Google: fertiger Ampeltext
         final List<String> apps = Collections.synchronizedList(new ArrayList<>());
+        /** Paketname → Name der App, für jede App mit Update (für die Ausblendliste). */
+        final Map<String, String> pkgs = Collections.synchronizedMap(new HashMap<>());
         int checked;                                  // so viele Apps wurden abgefragt
         int answered;                                 // so viele Antworten kamen zurück
     }
@@ -127,7 +129,11 @@ final class UpdateChecker {
                             if (vc != null && Long.parseLong(vc.trim()) > versionCode(p)) update = true;
                         } catch (NumberFormatException ignored) {
                         }
-                        if (update) r.apps.add(label(pm, p));
+                        if (update) {
+                            String l = label(pm, p);
+                            r.apps.add(l);
+                            r.pkgs.put(p.packageName, l);
+                        }
                     } catch (Exception ignored) {
                     }
                 });
@@ -166,7 +172,11 @@ final class UpdateChecker {
                             }
                         }
                         if (answered) good.incrementAndGet();
-                        if (update) r.apps.add(label(pm, p));
+                        if (update) {
+                            String l = label(pm, p);
+                            r.apps.add(l);
+                            r.pkgs.put(p.packageName, l);
+                        }
                     } catch (Exception ignored) {
                     }
                 });
