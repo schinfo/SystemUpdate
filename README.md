@@ -100,6 +100,30 @@ Für die Updates freier Apps aus F-Droid-Quellen nutzt System Update die App **D
 
 ## Wie die Ampeln entscheiden
 
+### Woher weiß die App, was „aktuell“ ist?
+
+Nur ein Teil der Ampeln beruht auf dem Alter. Wo es eine Quelle mit echten Versionsnummern gibt, wird damit verglichen:
+
+| Kachel | Vergleich mit | Art |
+|---|---|---|
+| **Galaxy Store** | Samsungs Update-Schnittstelle, für jede App einzeln, mit Modell, Android-Version und Ländercode (CSC). Apps anderer Anbieter: Version auf der Galaxy-Store-Webseite | Versionsvergleich, bei Samsung-Apps passend zum Gerät |
+| **Droid-ify / F-Droid** | Paketlisten von f-droid.org und IzzyOnDroid | Versionsvergleich |
+| **WebView** | Googles Chrome-Versionsliste mit dem Anteil der Geräte, die eine Version schon bekommen | Versionsvergleich, aber nicht gerätegenau |
+| **Play-Dienste** | Googles Versionshinweise („Google System Release Notes“) mit Version und Datum | Versionsvergleich plus Wartefrist, nicht gerätegenau |
+| **System-Update, große Ampel** | Alter des Sicherheitspatches, gemessen an Samsungs Update-Rhythmus für das Gerät. Zusätzlich Samsungs Firmware-Server für Modell und Region | Ampelfarbe: Schätzung nach Alter. Hinweis auf neue Firmware: Versionsvergleich |
+| **Play-Systemupdate** | nur das Datum des installierten Stands | reine Schätzung nach Alter |
+
+**Play-Dienste genauer:** Eine öffentliche Schnittstelle, die einer fremden App sagt, ob es für genau dieses Gerät etwas Neueres gibt, bietet Google nicht. Die App behauptet das auch nicht. So geht sie vor:
+
+- Verglichen werden nur die ersten beiden Stellen, bei 26.49.65 also **26.49**. Die Varianten je nach Gerät, Prozessor und Android-Version spielen dadurch keine Rolle.
+- **„Aktuell“:** Installiert ist mindestens die neueste Version aus Googles Versionshinweisen.
+- **„Neue Version unterwegs“ (grün):** Google hat eine neuere Version veröffentlicht, verteilt sie aber gestaffelt. Ob das eigene Gerät schon dran ist, zeigt nur der Play Store.
+- **„Update verfügbar“ (rot):** Es fehlt sogar eine Version, die Google schon vor mindestens 35 Tagen veröffentlicht hat. Die 35 Tage sind ein Erfahrungswert, keine Angabe von Google.
+
+**Galaxy Store genauer:** Auch Samsung verteilt manche Updates gestaffelt, und die normale Abfrage nennt dann noch die alte Version. Deshalb fragt die App höchstens einmal am Tag zusätzlich mit zufälligen Gerätekennungen nach. Treffer stehen beim Antippen der Ampel unter „Wird gerade verteilt“, die Farbe ändert sich dadurch nicht. Die Schnittstelle ist von Samsung nicht offiziell dokumentiert. Ganz frische Verteilungen können durchrutschen, und einige Apps lässt Samsung so nicht abfragen.
+
+### Die Ampeln im Einzelnen
+
 **Große Ampel oben (Android-Sicherheitsupdate):** Auf Samsung-Geräten richtet sich die Ampel nach dem offiziellen Update-Rhythmus des Geräts. Den liest die App aus Samsungs eigener Liste auf [security.samsungmobile.com](https://security.samsungmobile.com/workScope.smsb), dort sind alle Geräte nach monatlichen, vierteljährlichen und halbjährlichen Sicherheitsupdates sortiert:
 
 | Rhythmus laut Samsung | grün bis | gelb bis | danach |
@@ -127,7 +151,7 @@ Für die Updates freier Apps aus F-Droid-Quellen nutzt System Update die App **D
 - *Ausblendliste:* Tippt man die Ampel an, gibt es neben „Neu prüfen“ den Knopf **„Ausblenden …“**. Dort hakt man Apps ab, deren Updates nicht gemeldet werden sollen, etwa Reste von Apps, die mit Canta entfernt wurden und für Android noch als installiert gelten (Beispiel: Galaxy-Avatar und Samsung Kids-Installationsprogramm). Ausgeblendete Apps zählen für die Ampel nicht. Im Fenster stehen sie unter „Ausgeblendet“. Haken entfernen meldet sie wieder. Die Liste gilt für alle Stores und bleibt gespeichert.
 - *Droid-ify / F-Droid:* Geprüft werden alle selbst installierten Apps, die nicht aus dem Play Store, dem Galaxy Store oder einem anderen Hersteller-Store stammen. Android trägt Droid-ify nämlich nicht immer als Installationsquelle ein, etwa bei Installation über Shizuku oder Root oder wenn eine App früher mit F-Droid oder direkt von GitHub installiert wurde. Droid-ify zeigt für diese Apps trotzdem Updates an. Jede App wird bei den Paket-Schnittstellen von f-droid.org und IzzyOnDroid abgefragt, Apps, die es dort nicht gibt, fallen von selbst heraus. Dabei werden auch prozessor-spezifische Versionsnummern (ABI) berücksichtigt, damit keine falschen Updates gemeldet werden. Anlass für diese Erweiterung: WG Tunnel und SimpMusic hatten in Droid-ify Updates, die die App nicht gemeldet hat.
 
-**Play-Dienste und WebView:** Verglichen wird mit den Versionen, die Google tatsächlich veröffentlicht hat (Versionshinweise von Google bzw. die Chrome-Versionsliste). Eine ganz neue Version, die Google noch schrittweise verteilt, gilt nicht sofort als fehlendes Update. Bei den Play-Diensten sind das 35 Tage. Bei WebView zählt die volle Versionsnummer, die Google an mindestens die Hälfte der Geräte verteilt; ist die installierte älter, wird die Ampel rot. (Nur wenn diese Quelle ausfällt, gelten ersatzweise 42 Tage.) Die meisten Geräte bekommen sie erst nach und nach.
+**Play-Dienste und WebView:** Die Play-Dienste sind [oben](#woher-weiß-die-app-was-aktuell-ist) erklärt. Bei WebView zählt die volle Versionsnummer, die Google an mindestens die Hälfte der Geräte verteilt. Ist die installierte älter, wird die Ampel rot. Ist sie mindestens so neu, aber Google verteilt schon eine noch neuere, steht dort grün „Neue Version unterwegs“. Nur wenn diese Quelle ausfällt, gelten ersatzweise Googles Versionshinweise mit 42 Tagen Wartefrist.
 
 ## Installieren und Aktualisieren
 
@@ -160,6 +184,7 @@ Es werden keine persönlichen Daten gesendet, nur Paketnamen, Versionsnummern, G
 ## Bekannte Grenzen
 
 - **Play Store:** Google bietet anderen Apps keine Möglichkeit, verfügbare App-Updates abzufragen. Deshalb gibt es dort keine Ampel, nur den Sprung zu „Apps verwalten“.
+- **Play-Dienste, WebView, Play-Systemupdate:** Google sagt anderen Apps nicht, ob ein Update für genau dieses Gerät bereitsteht. Verbindlich ist nur der Play Store bzw. die Update-Seite in den Einstellungen. Einzelheiten unter [Woher weiß die App, was „aktuell“ ist?](#woher-weiß-die-app-was-aktuell-ist)
 - **Galaxy-Store-Abfrage:** Die Samsung-Schnittstelle ist inoffiziell. Ändert Samsung sie, wird die Ampel grau („Nicht prüfbar“).
 - **Sprünge in andere Apps:** Sie können sich durch Updates dieser Apps ändern. Dann landet man auf der Startseite statt bei den Updates. Beim Galaxy Store lässt sich das im Menü umstellen.
 
