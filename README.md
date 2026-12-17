@@ -72,7 +72,7 @@ Ziel der Oberfläche: **alles auf einer Seite, ohne Scrollen**. Die App baut ihr
 - **Kachel antippen:** zur Update-Seite springen.
 - **Ampel auf einer Kachel antippen:** ausführlicher Stand, bei den Stores mit der Liste der Apps, die ein Update haben. Mit „Neu prüfen“ wird sofort neu abgefragt.
 - **⟳ oben rechts:** alle Ampeln neu prüfen und nach einer neuen Version von System Update suchen.
-- **⋮ oben rechts (Menü):** Geräteinformationen, Geräteinfos teilen, alle Ampeln neu prüfen, nach einer neuen Version von System Update suchen, Galaxy Store: Sprung zu den Updates einstellen, **Testversionen erhalten** (Schalter), **Hilfe** (öffnet diese Anleitung auf GitHub im Browser), Hinweis.
+- **⋮ oben rechts (Menü):** Geräteinformationen, Geräteinfos teilen, alle Ampeln neu prüfen, nach einer neuen Version von System Update suchen, Galaxy Store: Sprung zu den Updates einstellen, **Testversionen erhalten** (Schalter), **Hilfe** (öffnet diese Anleitung auf GitHub im Browser), Hinweis, Copyright (öffnet www.schinfo.de).
 - Die Ampeln werden beim Start automatisch geprüft, danach höchstens alle 15 Minuten. Nach einem Besuch im Galaxy Store oder in Droid-ify wird bei der Rückkehr sofort neu geprüft.
 
 ## Droid-ify nachinstallieren
@@ -167,6 +167,7 @@ Es werden keine persönlichen Daten gesendet, nur Paketnamen, Versionsnummern, G
 
 | Version | Datum | Änderungen |
 |---|---|---|
+| 1.29 | 17.12.2026 | Copyright im Menü ⋮, Antippen öffnet www.schinfo.de |
 | 1.28 | 17.12.2026 | Kachel System-Update zeigt „Neue Version unterwegs“, sobald Samsungs Firmware-Server für Modell und Region eine neuere Firmware nennt (auch neue Android- und One-UI-Versionen). Einzelheiten beim Antippen der großen Ampel. Server-Abfrage getestet auf Galaxy S24 FE und Galaxy Tab S10 FE |
 | 1.27 *(nur Test, in 1.28 enthalten)* | 17.12.2026 | Galaxy Store: Apps aus Samsungs Update Center (z. B. Samsung Notes, Taschenrechner) werden mitgeprüft. Updates, die Samsung erst schrittweise verteilt, stehen beim Antippen der Ampel unter „Wird gerade verteilt“, die Ampelfarbe ändert sich dadurch nicht. Play-Dienste und WebView zeigen „Neue Version unterwegs“ (grün), solange Google eine neuere Version schrittweise verteilt. Anlass: Update für das En-De Language Pack (2.2.10.2) wurde nicht gemeldet |
 | 1.26 | 17.12.2026 | Antwortet IzzyOnDroid nicht, lädt die App die Paketliste von einem Ersatzserver. Kommt auch von dort nichts, steht beim Antippen der Droid-ify-Ampel, von wann die benutzte Liste ist, und statt „Alle aktuell“ steht „Nicht alle prüfbar“. Die genaue Fehlermeldung steht im Fenster „Paketquellen“. Anlass: Ein Update für Beam fehlte. Am 17.12.2026 bei echtem Ausfall auf dem Smartphone getestet |
