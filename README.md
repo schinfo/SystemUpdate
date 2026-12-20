@@ -155,7 +155,7 @@ Nur ein Teil der Ampeln beruht auf dem Alter. Wo es eine Quelle mit echten Versi
 
 ## Installieren und Aktualisieren
 
-1. Unter [Releases](https://github.com/schinfo/SystemUpdate/releases) die neueste **SystemUpdate.apk** herunterladen.
+1. Unter [Releases](https://github.com/schinfo/SystemUpdate/releases) die neueste **SystemUpdate-<Build>.apk** herunterladen (z. B. `SystemUpdate-101.apk`; bis 1.29 hieß sie `SystemUpdate.apk`).
 2. Datei öffnen, „Installation aus dieser Quelle“ erlauben, **Installieren**.
 
 **Selbst-Update:** Die App schaut beim Öffnen und bei jeder Rückkehr höchstens alle 30 Minuten auf GitHub nach einer neueren Version, beim Antippen von ⟳ sofort. Gibt es eine, erscheint oben ein Hinweis mit **Aktualisieren** und **Später**. „Später“ blendet genau diese Version aus, erst die nächste wird wieder angezeigt. Beim ersten Mal fragt Android, ob die App andere Apps installieren darf.
@@ -190,8 +190,11 @@ Es werden keine persönlichen Daten gesendet, nur Paketnamen, Versionsnummern, G
 
 ## Versionsgeschichte
 
+**Tags und Releases** (seit 20.12.2026): dreistellig mit „v“. Eine Version mit neuer Funktion bekommt `vX.Y.0` (z. B. `v1.30.0`), nur Korrekturen oder Doku erhöhen die letzte Stelle (`v1.30.1`, `v1.30.2` …). Der `versionName` in `app/build.gradle` ist dieselbe Nummer ohne „v“. Tag und Release legt der Bau auf GitHub selbst an, der Release-Text ist die Zeile aus dieser Tabelle. Testversionen heißen `vX.Y.Z-test.<Build>`. Nachgetragen: `v1.29.0` (= Build 100). Ältere Releases heißen weiter `build-<Nummer>`.
+
 | Version | Datum | Änderungen |
 |---|---|---|
+| 1.30.0 | 20.12.2026 | Neues Versionsschema wie in den anderen Repos: Tags und Releases dreistellig mit „v“ (`v1.30.0`), APK heißt `SystemUpdate-<Build>.apk`, Release-Text aus der Versionsgeschichte. Das Selbst-Update liest die Build-Nummer jetzt aus dem Dateinamen der APK, alte `build-<Nummer>`-Releases weiter aus dem Tag. Übergang: Diese Version erscheint einmalig zusätzlich als `build-<Nummer>`, damit Installationen bis Build 100 sie finden. Anlass: einheitliche Nummerierung in allen Repos. Getestet auf Galaxy S24 FE (Testversion Build 101, von Hand installiert): startet. Die Play-Protect-Warnung kommt weiterhin wie bei allen Builds seit 19.12.2026, deshalb bewusst trotzdem veröffentlicht |
 | 1.29 *(Build 100)* | 19.12.2026 | Rückbau auf den Code von Build 93. Grund: Beim Installieren kam die Play-Protect-Warnung „möglicherweise schädliche App“. Ursache noch offen: Die Warnung kam bei allen Builds vom 19.12., auch beim unveränderten Code von 93 (Build 99), auf Galaxy A16 und Galaxy S24 FE. Am Code liegt es also nicht |
 | 1.29 *(Build 96–99, zurückgenommen)* | 19.12.2026 | Droid-ify/F-Droid: Versionen von IzzyOnDroid mit anderer Signatur werden nicht mehr als Update gemeldet, weil Android sie ohnehin ablehnt (Anlass: DAVx⁵ 4.5.23-OSE). Getestet auf Galaxy A16 (Build 96): funktioniert. Build 97 kam ohne Test als normale Version heraus (am 19.12.2026 gelöscht), 96, 98 und 99 waren Testversionen. Builds 94 und 95 sind beim Bauen fehlgeschlagen (Tippfehler im Code), davon gibt es keine APK. Zurückgenommen wegen der Play-Protect-Warnung, siehe Build 100 |
 | 1.29 | 17.12.2026 | Copyright im Menü ⋮, Antippen öffnet www.schinfo.de |
