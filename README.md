@@ -1,10 +1,14 @@
 # Update-Cockpit – Android-App
 
+**Deutsch** · [English](README.en.md)
+
 *Bis Version 1.31.0 hieß die App „System Update“.*
 
 Eine kleine Android-App, die auf einen Blick zeigt, wie aktuell das Gerät und seine wichtigsten Komponenten sind. Mit einem Tipp bringt sie dich direkt zur passenden Update-Seite.
 
 Entwickelt und angepasst für das **Samsung Galaxy S24 FE** (Hochformat) und das **Samsung Galaxy Tab S10 FE** (Querformat). Sie läuft aber auf jedem Android-Gerät ab Android 8 (siehe [Geräte und Bildschirmanpassung](#geräte-und-bildschirmanpassung)).
+
+**Sprache:** Die App ist deutsch, wenn die Systemsprache Deutsch ist, sonst englisch. Im Menü ⋮ lässt sich auf die jeweils andere Sprache umschalten.
 
 | Galaxy S24 FE (Hochformat) | Galaxy Tab S10 FE (Querformat) |
 |---|---|
@@ -74,7 +78,7 @@ Ziel der Oberfläche: **alles auf einer Seite, ohne Scrollen**. Die App baut ihr
 - **Kachel antippen:** zur Update-Seite springen.
 - **Ampel auf einer Kachel antippen:** ausführlicher Stand, bei den Stores mit der Liste der Apps, die ein Update haben. Mit „Neu prüfen“ wird sofort neu abgefragt.
 - **⟳ oben rechts:** alle Ampeln neu prüfen und nach einer neuen Version von Update-Cockpit suchen.
-- **⋮ oben rechts (Menü):** Geräteinformationen, Geräteinfos teilen, alle Ampeln neu prüfen, nach einer neuen Version von Update-Cockpit suchen, Galaxy Store: Sprung zu den Updates einstellen, **Testversionen erhalten** (Schalter), **Hilfe** (öffnet diese Anleitung auf GitHub im Browser), Hinweis, Copyright (öffnet www.schinfo.de).
+- **⋮ oben rechts (Menü):** Geräteinformationen, Geräteinfos teilen, alle Ampeln neu prüfen, nach einer neuen Version von Update-Cockpit suchen, Galaxy Store: Sprung zu den Updates einstellen, **Testversionen erhalten** (Schalter), **Hilfe** (öffnet diese Anleitung auf GitHub im Browser), Hinweis, **Sprache umschalten** (Deutsch ↔ Englisch, beschriftet in der Zielsprache: „Switch to English“ bzw. „Auf Deutsch umstellen“), Copyright (öffnet www.schinfo.de).
 - Die Ampeln werden beim Start automatisch geprüft, danach höchstens alle 15 Minuten. Nach einem Besuch im Galaxy Store oder in Droid-ify wird bei der Rückkehr sofort neu geprüft.
 
 ## Droid-ify nachinstallieren
@@ -196,6 +200,7 @@ Es werden keine persönlichen Daten gesendet, nur Paketnamen, Versionsnummern, G
 
 | Version | Datum | Änderungen |
 |---|---|---|
+| 1.33.0 | 20.12.2026 | Englische Version: Die App ist deutsch, wenn die Systemsprache Deutsch ist, sonst englisch. Im Menü ⋮ lässt sich auf die andere Sprache umschalten („Switch to English“ bzw. „Auf Deutsch umstellen“), die Wahl bleibt gespeichert. Datumsangaben passend zur Sprache. Hilfe im Menü öffnet je nach Sprache die deutsche oder die neue englische Anleitung (`README.en.md`). Anlass: Der neue Name Update-Cockpit passt für beide Sprachen. Getestet auf Galaxy S24 FE (Testversion Build 107): Umschalten in beide Richtungen, Texte auf Englisch geprüft. Play-Protect-Warnung wie bei allen Builds seit 19.12.2026, bewusst trotzdem veröffentlicht. Galaxy Tab S10 FE und Galaxy A16 noch offen |
 | 1.32.0 | 20.12.2026 | Neuer Name: **Update-Cockpit** (App) bzw. `UpdateCockpit` (APK `UpdateCockpit-<Build>.apk`, Repos `schinfo/UpdateCockpit` und `schinfo/UpdateCockpit-Code`). Anlass: „System Update“ ist in Suchmaschinen durch zweifelhafte Apps negativ belegt. Paket-ID `de.claude.systemupdate` bleibt, damit die neue Version über die alte installiert wird. Übergang: Jedes Release hängt zusätzlich `SystemUpdate-<Build>.apk` an (zuerst), damit Installationen bis 1.31.0 das Update finden; das alte Repo leitet GitHub weiter. Selbst-Update erkennt beide Dateinamen. Getestet auf Galaxy S24 FE (Testversion Build 105): die installierte Testversion fand Build 105 von selbst, App heißt danach Update-Cockpit. Die Play-Protect-Warnung kommt weiterhin wie bei allen Builds seit 19.12.2026, deshalb bewusst trotzdem veröffentlicht. Galaxy Tab S10 FE und Galaxy A16 noch offen |
 | 1.31.0 | 20.12.2026 | Fenster „Sicherheitsupdates“ (Antippen der großen Ampel) zeigt die Restlaufzeit laut Samsungs Supportzusage: noch X große Updates bis Android Y (Jahr geschätzt), Sicherheitsupdates bis MM/JJJJ mit verbleibender Zeit, monatlich bis / danach vierteljährlich, ab wann nur noch Sicherheitsupdates. Hinterlegt für rund 40 Modelle (Quelle: Samsung Enterprise Edition, Stand 10/2026; Galaxy A16: Samsung-Pressemitteilung 11/2024). Beispiel Galaxy S24 FE: große Updates bis Android 21, Sicherheitsupdates bis 10/2031, monatlich bis 10/2027. Anlass: Wunsch, auf einen Blick zu sehen, wie lange ein Gerät noch versorgt wird. Getestet auf Galaxy S24 FE (Testversion Build 103): Werte stimmen. Dabei auch das neue Selbst-Update getestet: 1.30.0 fand die Testversion von selbst. Galaxy Tab S10 FE und Galaxy A16 noch offen |
 | 1.30.0 | 20.12.2026 | Neues Versionsschema wie in den anderen Repos: Tags und Releases dreistellig mit „v“ (`v1.30.0`), APK heißt `SystemUpdate-<Build>.apk`, Release-Text aus der Versionsgeschichte. Das Selbst-Update liest die Build-Nummer jetzt aus dem Dateinamen der APK, alte `build-<Nummer>`-Releases weiter aus dem Tag. Übergang: Diese Version erscheint einmalig zusätzlich als `build-<Nummer>`, damit Installationen bis Build 100 sie finden. Anlass: einheitliche Nummerierung in allen Repos. Getestet auf Galaxy S24 FE (Testversion Build 101, von Hand installiert): startet. Die Play-Protect-Warnung kommt weiterhin wie bei allen Builds seit 19.12.2026, deshalb bewusst trotzdem veröffentlicht |
