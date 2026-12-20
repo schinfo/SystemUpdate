@@ -8,7 +8,7 @@ A small Android app that shows at a glance how up to date your device and its mo
 
 Developed and tuned for the **Samsung Galaxy S24 FE** (portrait) and the **Samsung Galaxy Tab S10 FE** (landscape). It runs on any Android device from Android 8 on (see [Devices and screen adaptation](#devices-and-screen-adaptation)).
 
-**Language:** The app is in German if the system language is German, otherwise in English. You can switch to the other language in the ⋮ menu.
+**Language:** The app is in German if the system language is German, otherwise in English. You can switch to the other language in the ⋮ menu; all indicators are then rechecked so their texts appear in the new language.
 
 | Galaxy S24 FE (portrait) | Galaxy Tab S10 FE (landscape) |
 |---|---|
