@@ -1,4 +1,6 @@
-# System Update – Android-App
+# Update-Cockpit – Android-App
+
+*Bis Version 1.31.0 hieß die App „System Update“.*
 
 Eine kleine Android-App, die auf einen Blick zeigt, wie aktuell das Gerät und seine wichtigsten Komponenten sind. Mit einem Tipp bringt sie dich direkt zur passenden Update-Seite.
 
@@ -6,7 +8,7 @@ Entwickelt und angepasst für das **Samsung Galaxy S24 FE** (Hochformat) und das
 
 | Galaxy S24 FE (Hochformat) | Galaxy Tab S10 FE (Querformat) |
 |---|---|
-| <img src="docs/screenshot-s24fe.jpg" width="260" alt="System Update auf dem Galaxy S24 FE"> | <img src="docs/screenshot-tab-s10fe.jpg" width="560" alt="System Update auf dem Galaxy Tab S10 FE"> |
+| <img src="docs/screenshot-s24fe.jpg" width="260" alt="Update-Cockpit auf dem Galaxy S24 FE"> | <img src="docs/screenshot-tab-s10fe.jpg" width="560" alt="Update-Cockpit auf dem Galaxy Tab S10 FE"> |
 
 > **Wichtig:** Die App installiert keine System- oder App-Updates selbst. Das dürfen nur der Hersteller bzw. die App-Stores. Sie zeigt den Stand an, warnt per Ampel und öffnet die richtige Seite. Nur sich selbst kann sie aktualisieren (siehe „Selbst-Update“).
 
@@ -71,13 +73,13 @@ Ziel der Oberfläche: **alles auf einer Seite, ohne Scrollen**. Die App baut ihr
 - **Alles auf einer Seite:** Die Kacheln teilen sich die freie Bildschirmhöhe. Auf dem Handy stehen sie in 2 Spalten, auf dem Tablet (Breite ab 700 dp) in 4 Spalten. Auf dem Tablet werden Schrift, Symbole und Abstände passend zur Bildschirmhöhe vergrößert (Tab S10 FE quer: etwa 1,4-fach), damit die großen Kacheln gut gefüllt sind. Nur wenn die Kacheln zu klein würden (z. B. bei sehr großer Systemschrift), lässt sich die Seite scrollen.
 - **Kachel antippen:** zur Update-Seite springen.
 - **Ampel auf einer Kachel antippen:** ausführlicher Stand, bei den Stores mit der Liste der Apps, die ein Update haben. Mit „Neu prüfen“ wird sofort neu abgefragt.
-- **⟳ oben rechts:** alle Ampeln neu prüfen und nach einer neuen Version von System Update suchen.
-- **⋮ oben rechts (Menü):** Geräteinformationen, Geräteinfos teilen, alle Ampeln neu prüfen, nach einer neuen Version von System Update suchen, Galaxy Store: Sprung zu den Updates einstellen, **Testversionen erhalten** (Schalter), **Hilfe** (öffnet diese Anleitung auf GitHub im Browser), Hinweis, Copyright (öffnet www.schinfo.de).
+- **⟳ oben rechts:** alle Ampeln neu prüfen und nach einer neuen Version von Update-Cockpit suchen.
+- **⋮ oben rechts (Menü):** Geräteinformationen, Geräteinfos teilen, alle Ampeln neu prüfen, nach einer neuen Version von Update-Cockpit suchen, Galaxy Store: Sprung zu den Updates einstellen, **Testversionen erhalten** (Schalter), **Hilfe** (öffnet diese Anleitung auf GitHub im Browser), Hinweis, Copyright (öffnet www.schinfo.de).
 - Die Ampeln werden beim Start automatisch geprüft, danach höchstens alle 15 Minuten. Nach einem Besuch im Galaxy Store oder in Droid-ify wird bei der Rückkehr sofort neu geprüft.
 
 ## Droid-ify nachinstallieren
 
-Für die Updates freier Apps aus F-Droid-Quellen nutzt System Update die App **Droid-ify** (`com.looker.droidify`).
+Für die Updates freier Apps aus F-Droid-Quellen nutzt Update-Cockpit die App **Droid-ify** (`com.looker.droidify`).
 
 **Was ist Droid-ify?** Ein kostenloser App-Store für freie Apps, ähnlich wie der Google Play Store. Er holt seine Apps aus F-Droid und anderen Open-Source-Quellen. Was man davon hat:
 
@@ -87,11 +89,11 @@ Für die Updates freier Apps aus F-Droid-Quellen nutzt System Update die App **D
 - Apps, die es im Play Store gar nicht gibt
 - Updates für all diese Apps an einer Stelle
 
-**Warum System Update es braucht:** Die Kachel Droid-ify zeigt per Ampel, ob es für die freien Apps Updates gibt, und ein Tipp öffnet direkt die Update-Ansicht von Droid-ify. Genau diese Erklärung steht auch im Hinweis, den die App anzeigt.
+**Warum Update-Cockpit es braucht:** Die Kachel Droid-ify zeigt per Ampel, ob es für die freien Apps Updates gibt, und ein Tipp öffnet direkt die Update-Ansicht von Droid-ify. Genau diese Erklärung steht auch im Hinweis, den die App anzeigt.
 
 - **Beim Start** prüft die App, ob Droid-ify oder ein anderer F-Droid-Client (F-Droid, F-Droid Basic) installiert ist.
 - **Fehlt er,** erscheint der Hinweis „Droid-ify wird benötigt“ mit drei Möglichkeiten:
-  - **Installieren:** Die App lädt die aktuelle Droid-ify-Version herunter und übergibt sie dem Android-Installer. Android fragt dann nach deiner Genehmigung, beim ersten Mal auch, ob System Update Apps installieren darf.
+  - **Installieren:** Die App lädt die aktuelle Droid-ify-Version herunter und übergibt sie dem Android-Installer. Android fragt dann nach deiner Genehmigung, beim ersten Mal auch, ob Update-Cockpit Apps installieren darf.
   - **Später:** Beim nächsten Start der App wird wieder gefragt.
   - **Nicht mehr fragen:** Der Hinweis kommt nicht mehr.
 - Nach dem Tipp auf „Installieren“ zeigt die Kachel „Wird installiert …“, bis Android die Installation fertig meldet. Ein zweiter Tipp startet keinen zweiten Download. Sobald Android „installiert“ meldet, zeigt die Kachel die Droid-ify-Version, und die Ampel prüft sofort die Updates.
@@ -155,7 +157,7 @@ Nur ein Teil der Ampeln beruht auf dem Alter. Wo es eine Quelle mit echten Versi
 
 ## Installieren und Aktualisieren
 
-1. Unter [Releases](https://github.com/schinfo/SystemUpdate/releases) die neueste **SystemUpdate-<Build>.apk** herunterladen (z. B. `SystemUpdate-101.apk`; bis 1.29 hieß sie `SystemUpdate.apk`).
+1. Unter [Releases](https://github.com/schinfo/UpdateCockpit/releases) die neueste **UpdateCockpit-<Build>.apk** herunterladen (z. B. `UpdateCockpit-110.apk`; bis 1.31.0 hieß sie `SystemUpdate-<Build>.apk`, bis 1.29 `SystemUpdate.apk`). Die zusätzlich angehängte `SystemUpdate-<Build>.apk` ist dieselbe Datei, nur für ältere Installationen.
 2. Datei öffnen, „Installation aus dieser Quelle“ erlauben, **Installieren**.
 
 **Selbst-Update:** Die App schaut beim Öffnen und bei jeder Rückkehr höchstens alle 30 Minuten auf GitHub nach einer neueren Version, beim Antippen von ⟳ sofort. Gibt es eine, erscheint oben ein Hinweis mit **Aktualisieren** und **Später**. „Später“ blendet genau diese Version aus, erst die nächste wird wieder angezeigt. Beim ersten Mal fragt Android, ob die App andere Apps installieren darf.
@@ -194,6 +196,7 @@ Es werden keine persönlichen Daten gesendet, nur Paketnamen, Versionsnummern, G
 
 | Version | Datum | Änderungen |
 |---|---|---|
+| 1.32.0 | 20.12.2026 | Neuer Name: **Update-Cockpit** (App) bzw. `UpdateCockpit` (APK `UpdateCockpit-<Build>.apk`, Repos `schinfo/UpdateCockpit` und `schinfo/UpdateCockpit-Code`). Anlass: „System Update“ ist in Suchmaschinen durch zweifelhafte Apps negativ belegt. Paket-ID `de.claude.systemupdate` bleibt, damit die neue Version über die alte installiert wird. Übergang: Jedes Release hängt zusätzlich `SystemUpdate-<Build>.apk` an (zuerst), damit Installationen bis 1.31.0 das Update finden; das alte Repo leitet GitHub weiter. Selbst-Update erkennt beide Dateinamen. Getestet auf Galaxy S24 FE (Testversion Build 105): die installierte Testversion fand Build 105 von selbst, App heißt danach Update-Cockpit. Die Play-Protect-Warnung kommt weiterhin wie bei allen Builds seit 19.12.2026, deshalb bewusst trotzdem veröffentlicht. Galaxy Tab S10 FE und Galaxy A16 noch offen |
 | 1.31.0 | 20.12.2026 | Fenster „Sicherheitsupdates“ (Antippen der großen Ampel) zeigt die Restlaufzeit laut Samsungs Supportzusage: noch X große Updates bis Android Y (Jahr geschätzt), Sicherheitsupdates bis MM/JJJJ mit verbleibender Zeit, monatlich bis / danach vierteljährlich, ab wann nur noch Sicherheitsupdates. Hinterlegt für rund 40 Modelle (Quelle: Samsung Enterprise Edition, Stand 10/2026; Galaxy A16: Samsung-Pressemitteilung 11/2024). Beispiel Galaxy S24 FE: große Updates bis Android 21, Sicherheitsupdates bis 10/2031, monatlich bis 10/2027. Anlass: Wunsch, auf einen Blick zu sehen, wie lange ein Gerät noch versorgt wird. Getestet auf Galaxy S24 FE (Testversion Build 103): Werte stimmen. Dabei auch das neue Selbst-Update getestet: 1.30.0 fand die Testversion von selbst. Galaxy Tab S10 FE und Galaxy A16 noch offen |
 | 1.30.0 | 20.12.2026 | Neues Versionsschema wie in den anderen Repos: Tags und Releases dreistellig mit „v“ (`v1.30.0`), APK heißt `SystemUpdate-<Build>.apk`, Release-Text aus der Versionsgeschichte. Das Selbst-Update liest die Build-Nummer jetzt aus dem Dateinamen der APK, alte `build-<Nummer>`-Releases weiter aus dem Tag. Übergang: Diese Version erscheint einmalig zusätzlich als `build-<Nummer>`, damit Installationen bis Build 100 sie finden. Anlass: einheitliche Nummerierung in allen Repos. Getestet auf Galaxy S24 FE (Testversion Build 101, von Hand installiert): startet. Die Play-Protect-Warnung kommt weiterhin wie bei allen Builds seit 19.12.2026, deshalb bewusst trotzdem veröffentlicht |
 | 1.29 *(Build 100)* | 19.12.2026 | Rückbau auf den Code von Build 93. Grund: Beim Installieren kam die Play-Protect-Warnung „möglicherweise schädliche App“. Ursache noch offen: Die Warnung kam bei allen Builds vom 19.12., auch beim unveränderten Code von 93 (Build 99), auf Galaxy A16 und Galaxy S24 FE. Am Code liegt es also nicht |
