@@ -127,7 +127,7 @@ Only some of the indicators are based on age. Where there is a source with real 
 - **“New version on the way” (green):** Google has released a newer version but rolls it out in stages. Only the Play Store shows whether your device already has it.
 - **“Update available” (red):** Even a version that Google released at least 35 days ago is missing. The 35 days are based on experience, not on a statement by Google.
 
-**Galaxy Store in detail:** Samsung also rolls out some updates in stages, and the normal query then still returns the old version. That's why the app additionally asks at most once a day with random device IDs. Matches appear under “Currently rolling out” when you tap the indicator; the color does not change. The API is not officially documented by Samsung. Very fresh rollouts may slip through, and Samsung does not allow some apps to be queried this way.
+**Galaxy Store in detail:** Samsung also rolls out some updates in stages, and the normal query then still returns the old version. That's why the app additionally asks at most once a day with random device IDs. Matches appear under “Currently rolling out” when you tap the indicator; the color does not change. If everything else is up to date, the bar shows e.g. “2 updates on the way” instead of “All up to date”. The API is not officially documented by Samsung. Very fresh rollouts may slip through, and Samsung does not allow some apps to be queried this way.
 
 ### The indicators in detail
 
