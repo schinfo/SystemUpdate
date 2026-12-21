@@ -49,7 +49,7 @@ Entwickelt und angepasst für das **Samsung Galaxy S24 FE** (Hochformat) und das
 
 **Feste Anordnung:** Die Kacheln stehen immer an denselben Plätzen (Handy: 4 Reihen × 2, Tablet: 2 Reihen × 4): System-Update, Play-Systemupdate, Play Store, Play-Dienste, WebView, Galaxy Store, Droid-ify, Geräteinfos. Fehlt Droid-ify, bleibt seine Kachel stehen und zeigt „Nicht installiert“ mit „Installieren ›“. Ein Tipp lädt es direkt herunter. Ist statt Droid-ify die App F-Droid installiert, steht F-Droid auf diesem Platz. Fehlt der Galaxy Store (Geräte, die nicht von Samsung sind), bleibt sein Platz leer. Die Geräteinfos stehen dadurch immer unten rechts.
 
-Jede Kachel ist gleich aufgebaut: Symbol, Name, Version, eine kurze Beschreibung und unten eine Leiste (Ampel oder Hinweis). Auf jeder Kachel einer App gibt es oben rechts den Knopf **„App Info“**. Er öffnet die App-Info-Seite in den Android-Einstellungen (Speicher, Berechtigungen, Updates deinstallieren …).
+Jede Kachel ist gleich aufgebaut: Symbol, Name, Version, eine kurze Beschreibung und unten eine Leiste (Ampel oder Hinweis). Antippen einer farbigen Leiste zeigt Einzelheiten (bei System-Update und Play-Systemupdate seit 1.34.0). Auf jeder Kachel einer App gibt es oben rechts den Knopf **„App Info“**. Er öffnet die App-Info-Seite in den Android-Einstellungen (Speicher, Berechtigungen, Updates deinstallieren …).
 
 ## Geräte und Bildschirmanpassung
 
@@ -116,13 +116,14 @@ Nur ein Teil der Ampeln beruht auf dem Alter. Wo es eine Quelle mit echten Versi
 | **Droid-ify / F-Droid** | Paketlisten von f-droid.org und IzzyOnDroid | Versionsvergleich |
 | **WebView** | Googles Chrome-Versionsliste mit dem Anteil der Geräte, die eine Version schon bekommen | Versionsvergleich, aber nicht gerätegenau |
 | **Play-Dienste** | Googles Versionshinweise („Google System Release Notes“) mit Version und Datum | Versionsvergleich plus Wartefrist, nicht gerätegenau |
-| **System-Update, große Ampel** | Alter des Sicherheitspatches, gemessen an Samsungs Update-Rhythmus für das Gerät. Zusätzlich Samsungs Firmware-Server für Modell und Region | Ampelfarbe: Schätzung nach Alter. Hinweis auf neue Firmware: Versionsvergleich |
+| **System-Update, große Ampel** | Alter des Sicherheitspatches, gemessen an Samsungs Update-Rhythmus für das Gerät. Zusätzlich Samsungs Firmware-Server für Modell und Region, außerdem für dasselbe Modell in anderen Regionen (Korea und einige Länder) | Ampelfarbe: Schätzung nach Alter. Hinweis auf neue Firmware: Versionsvergleich, bei anderen Regionen Patch-Monat |
 | **Play-Systemupdate** | nur das Datum des installierten Stands | reine Schätzung nach Alter |
 
 **Play-Dienste genauer:** Eine öffentliche Schnittstelle, die einer fremden App sagt, ob es für genau dieses Gerät etwas Neueres gibt, bietet Google nicht. Die App behauptet das auch nicht. So geht sie vor:
 
 - Verglichen werden nur die ersten beiden Stellen, bei 26.49.65 also **26.49**. Die Varianten je nach Gerät, Prozessor und Android-Version spielen dadurch keine Rolle.
 - **„Aktuell“:** Installiert ist mindestens die neueste Version aus Googles Versionshinweisen.
+- **„Verteilung gestartet“ (System-Update, seit 1.34.0):** Samsungs Firmware-Server nennt für dein Modell in einer anderen Region (z. B. Korea, wo Samsung meist zuerst verteilt) eine Firmware mit neuerem Patch-Monat, für deine Region aber noch nicht. Das Update dürfte in Kürze folgen. Die Ampelfarbe ändert sich dadurch nicht. Beim Antippen der Leiste oder der großen Ampel steht „in deiner Region noch nicht“ und die Firmware unter „Andere Region“.
 - **„Neue Version unterwegs“ (grün):** Google hat eine neuere Version veröffentlicht, verteilt sie aber gestaffelt. Ob das eigene Gerät schon dran ist, zeigt nur der Play Store.
 - **„Update verfügbar“ (rot):** Es fehlt sogar eine Version, die Google schon vor mindestens 35 Tagen veröffentlicht hat. Die 35 Tage sind ein Erfahrungswert, keine Angabe von Google.
 
@@ -173,7 +174,7 @@ Nur ein Teil der Ampeln beruht auf dem Alter. Wo es eine Quelle mit echten Versi
 | Dienst | Wofür |
 |---|---|
 | `vas.samsungapps.com` (Samsung) | Gibt es für eine Samsung-App ein Update? |
-| `fota-cloud-dn.ospserver.net` (Samsung) | Neueste Firmware für Modell und Region (nur Samsung-Geräte, höchstens alle 6 Stunden) |
+| `fota-cloud-dn.ospserver.net` (Samsung) | Neueste Firmware für Modell und Region, dazu für dasselbe Modell in anderen Regionen (nur Samsung-Geräte, höchstens alle 6 Stunden) |
 | `galaxystore.samsung.com/api/detail/…` (Samsung) | Version im Galaxy Store für Apps anderer Anbieter |
 | `f-droid.org/api/v1/packages/…` | Neueste Version einer F-Droid-App |
 | `f-droid.org/repo/…` / `github.com/Droid-ify/client` | Droid-ify herunterladen, wenn es fehlt |
@@ -200,6 +201,7 @@ Es werden keine persönlichen Daten gesendet, nur Paketnamen, Versionsnummern, G
 
 | Version | Datum | Änderungen |
 |---|---|---|
+| 1.34.0 | 21.12.2026 | Kachel System-Update zeigt „Verteilung gestartet“, wenn Samsungs Firmware-Server für dasselbe Modell in einer anderen Region (Korea, dazu einige Länder) schon eine Firmware mit neuerem Patch-Monat nennt, für die eigene Region aber noch nicht. Beim Antippen steht sie unter „Andere Region“. Außerdem öffnet das Antippen der farbigen Leiste bei System-Update und Play-Systemupdate jetzt Infos wie bei den anderen Kacheln (System-Update: Fenster „Sicherheitsupdates“, Play-Systemupdate: Version, Stand, Alter), statt direkt in die Einstellungen zu springen. Anlass: Berichte über den Start des Dezember-Rollouts, während die App für Deutschland noch nichts zeigte. Testversion Build 114 auf Galaxy S24 FE: Hinweis kam, Text war aber abgeschnitten, deshalb kürzer. Getestet auf Galaxy S24 FE (Testversion Build 115): Hinweis und Infofenster passen. Installation nur mit Play-Protect-Scan, „Ohne Scannen installieren“ klappt nicht (liegt bei Google). Galaxy Tab S10 FE noch offen (nur vierteljährliche Updates) |
 | 1.33.2 | 21.12.2026 | Korrektur: Der Knopf „Ausblenden …“ erscheint nur noch beim Galaxy Store. Vorher stand er auch beim Antippen der Droid-ify-Ampel (z. B. bei „Alle aktuell“), sobald irgendeine App ausgeblendet war. Getestet am Handy (Testversion Build 112). Keine Play-Protect-Warnung mehr, weil der Scan von Play Protect am Handy ausgeschaltet ist |
 | 1.33.1 | 20.12.2026 | Korrektur: Nach dem Umschalten der Sprache werden alle Ampeln sofort neu geprüft. Vorher zeigten die Texte beim Antippen einer Ampel (z. B. „Alle aktuell“) noch die alte Sprache, bis man ⟳ tippte. Die alten Ergebnisse werden beim Umschalten verworfen (Ampel zeigt „Prüfe …“), und ein Ergebnis, das noch in der alten Sprache entstand, wird nicht übernommen, sondern neu geprüft. Erster Versuch (Testversion Build 109) prüfte nur neu: Bis das Ergebnis da war, zeigte die erste angetippte Ampel noch die alte Sprache. Getestet auf Galaxy S24 FE (Testversion Build 110): beide Richtungen, Ampel zeigt kurz „Checking …“, danach richtige Sprache. Keine Play-Protect-Warnung mehr, weil der Scan von Play Protect am Handy ausgeschaltet wurde (Play Store → Profilbild → Play Protect → Zahnrad) |
 | 1.33.0 | 20.12.2026 | Englische Version: Die App ist deutsch, wenn die Systemsprache Deutsch ist, sonst englisch. Im Menü ⋮ lässt sich auf die andere Sprache umschalten („Switch to English“ bzw. „Auf Deutsch umstellen“), die Wahl bleibt gespeichert. Datumsangaben passend zur Sprache. Hilfe im Menü öffnet je nach Sprache die deutsche oder die neue englische Anleitung (`README.en.md`). Anlass: Der neue Name Update-Cockpit passt für beide Sprachen. Getestet auf Galaxy S24 FE (Testversion Build 107): Umschalten in beide Richtungen, Texte auf Englisch geprüft. Play-Protect-Warnung wie bei allen Builds seit 19.12.2026, bewusst trotzdem veröffentlicht. Galaxy Tab S10 FE und Galaxy A16 noch offen |

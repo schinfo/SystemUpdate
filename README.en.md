@@ -49,7 +49,7 @@ Developed and tuned for the **Samsung Galaxy S24 FE** (portrait) and the **Samsu
 
 **Fixed layout:** The tiles are always in the same places (phone: 4 rows × 2, tablet: 2 rows × 4): System update, Play system update, Play Store, Play services, WebView, Galaxy Store, Droid-ify, Device info. If Droid-ify is missing, its tile stays and shows “Not installed” with “Install ›”. One tap downloads it directly. If F-Droid is installed instead of Droid-ify, F-Droid takes this place. If the Galaxy Store is missing (non-Samsung devices), its place stays empty. Device info is therefore always at the bottom right.
 
-Every tile has the same structure: icon, name, version, a short description and a bar at the bottom (indicator or hint). Every app tile has an **“App Info”** button at the top right. It opens the app info page in the Android settings (storage, permissions, uninstall updates …).
+Every tile has the same structure: icon, name, version, a short description and a bar at the bottom (indicator or hint). Tapping a colored bar shows details (for System update and Play system update since 1.34.0). Every app tile has an **“App Info”** button at the top right. It opens the app info page in the Android settings (storage, permissions, uninstall updates …).
 
 ## Devices and screen adaptation
 
@@ -116,13 +116,14 @@ Only some of the indicators are based on age. Where there is a source with real 
 | **Droid-ify / F-Droid** | Package lists from f-droid.org and IzzyOnDroid | Version comparison |
 | **WebView** | Google's Chrome version list with the share of devices that already get a version | Version comparison, but not device-specific |
 | **Play services** | Google's release notes (“Google System Release Notes”) with version and date | Version comparison plus waiting period, not device-specific |
-| **System update, large indicator** | Age of the security patch, measured against Samsung's update cycle for the device. In addition Samsung's firmware server for model and region | Indicator color: estimate by age. Hint about new firmware: version comparison |
+| **System update, large indicator** | Age of the security patch, measured against Samsung's update cycle for the device. In addition Samsung's firmware server for model and region, plus the same model in other regions (Korea and a few countries) | Indicator color: estimate by age. Hint about new firmware: version comparison, for other regions patch month |
 | **Play system update** | only the date of the installed version | pure estimate by age |
 
 **Play services in detail:** Google offers no public API that tells a third-party app whether there is something newer for exactly this device. The app does not claim that either. This is how it works:
 
 - Only the first two parts are compared, for 26.49.65 that's **26.49**. Variants depending on device, processor and Android version therefore don't matter.
 - **“Up to date”:** The installed version is at least the newest one in Google's release notes.
+- **“Rollout started” (system update):** Samsung's firmware server lists firmware with a newer patch month for your model in another region (e.g. Korea, where Samsung usually starts), but not yet for your region. The update should follow soon. The indicator color does not change. Tapping the bar or the large indicator says “not yet in your region” and shows the firmware under “Other region”.
 - **“New version on the way” (green):** Google has released a newer version but rolls it out in stages. Only the Play Store shows whether your device already has it.
 - **“Update available” (red):** Even a version that Google released at least 35 days ago is missing. The 35 days are based on experience, not on a statement by Google.
 
@@ -175,7 +176,7 @@ Android may show a Play Protect warning because the app does not come from the P
 | Service | Purpose |
 |---|---|
 | `vas.samsungapps.com` (Samsung) | Is there an update for a Samsung app? |
-| `fota-cloud-dn.ospserver.net` (Samsung) | Latest firmware for model and region (Samsung devices only, at most every 6 hours) |
+| `fota-cloud-dn.ospserver.net` (Samsung) | Latest firmware for model and region, plus the same model in other regions (Samsung devices only, at most every 6 hours) |
 | `galaxystore.samsung.com/api/detail/…` (Samsung) | Galaxy Store version for apps from other vendors |
 | `f-droid.org/api/v1/packages/…` | Latest version of an F-Droid app |
 | `f-droid.org/repo/…` / `github.com/Droid-ify/client` | Download Droid-ify if it is missing |
