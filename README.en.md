@@ -162,7 +162,7 @@ Only some of the indicators are based on age. Where there is a source with real 
 
 ## Installing and updating
 
-1. Under [Releases](https://github.com/schinfo/UpdateCockpit/releases) download the latest **UpdateCockpit-<build>.apk** (up to 1.31.0 it was called `SystemUpdate-<build>.apk`, up to 1.29 `SystemUpdate.apk`). The additionally attached `SystemUpdate-<build>.apk` is the same file, only for older installations.
+1. Under [Releases](https://github.com/schinfo/UpdateCockpit/releases) download the latest **UpdateCockpit-<build>.apk** (up to 1.31.0 it was called `SystemUpdate-<build>.apk`, up to 1.29 `SystemUpdate.apk`). Installations up to 1.31.0 no longer find new versions by themselves: install the APK there once by hand.
 2. Open the file, allow “Install from this source”, **Install**.
 
 Android may show a Play Protect warning because the app does not come from the Play Store.

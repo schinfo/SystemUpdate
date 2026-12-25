@@ -162,7 +162,7 @@ Nur ein Teil der Ampeln beruht auf dem Alter. Wo es eine Quelle mit echten Versi
 
 ## Installieren und Aktualisieren
 
-1. Unter [Releases](https://github.com/schinfo/UpdateCockpit/releases) die neueste **UpdateCockpit-<Build>.apk** herunterladen (z. B. `UpdateCockpit-110.apk`; bis 1.31.0 hieß sie `SystemUpdate-<Build>.apk`, bis 1.29 `SystemUpdate.apk`). Die zusätzlich angehängte `SystemUpdate-<Build>.apk` ist dieselbe Datei, nur für ältere Installationen.
+1. Unter [Releases](https://github.com/schinfo/UpdateCockpit/releases) die neueste **UpdateCockpit-<Build>.apk** herunterladen (z. B. `UpdateCockpit-110.apk`; bis 1.31.0 hieß sie `SystemUpdate-<Build>.apk`, bis 1.29 `SystemUpdate.apk`). Installationen bis 1.31.0 finden neue Versionen nicht mehr selbst: dort die APK einmal von Hand installieren.
 2. Datei öffnen, „Installation aus dieser Quelle“ erlauben, **Installieren**.
 
 **Selbst-Update:** Die App schaut beim Öffnen und bei jeder Rückkehr höchstens alle 30 Minuten auf GitHub nach einer neueren Version, beim Antippen von ⟳ sofort. Gibt es eine, erscheint oben ein Hinweis mit **Aktualisieren** und **Später**. „Später“ blendet genau diese Version aus, erst die nächste wird wieder angezeigt. Beim ersten Mal fragt Android, ob die App andere Apps installieren darf.
